@@ -228,6 +228,7 @@ def test_poller_opens_and_resolves_fiber_predicted(fresh_db):
 
     snapshots = fresh_db.list_fiber_predictions(link_id)
     assert snapshots, "Snapshot prediksi per jam harus tercatat sebagai bukti laporan"
+    assert len(snapshots) == 1, "Dua evaluasi dalam satu jam hanya boleh mencatat satu snapshot"
     assert snapshots[0]["side"] == "a"
     assert snapshots[0]["target"] == "warn"
 
