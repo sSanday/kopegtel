@@ -73,12 +73,12 @@ def _seed_link(db_module):
     return device_id, link_id
 
 
-def _record(db_module, device_id, link_id):
+def _record_side(db_module, device_id, link_id, side, if_name="sfp-sfpplus1"):
     return db_module.record_fiber_prediction_if_due(
         link_id,
-        "a",
+        side,
         device_id,
-        "sfp-sfpplus1",
+        if_name,
         -14.2,
         -1.4,
         "warn",
@@ -86,6 +86,22 @@ def _record(db_module, device_id, link_id):
         4.0,
         "average",
     )
+
+
+def _record(db_module, device_id, link_id):
+    return _record_side(db_module, device_id, link_id, "a")
+
+
+def _backdate(db_module, row_id, *, minutes=0, days=0):
+    ts = (datetime.now(timezone.utc) - timedelta(minutes=minutes, days=days)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+    with db_module.transaction() as conn:
+        conn.execute(
+            "UPDATE fiber_prediction_log SET evaluated_at = ? WHERE id = ?",
+            (ts, row_id),
+        )
+    return ts
 
 
 def test_snapshot_prediction_does_not_overwrite_link_cache(fresh_db):
@@ -136,14 +152,7 @@ def test_snapshot_is_limited_to_once_per_hour(fresh_db):
     assert len(snapshots) == 1
     first_id = snapshots[0]["id"]
 
-    old_ts = (datetime.now(timezone.utc) - timedelta(minutes=61)).strftime(
-        "%Y-%m-%dT%H:%M:%SZ"
-    )
-    with fresh_db.transaction() as conn:
-        conn.execute(
-            "UPDATE fiber_prediction_log SET evaluated_at = ? WHERE id = ?",
-            (old_ts, first_id),
-        )
+    _backdate(fresh_db, first_id, minutes=61)
 
     assert _record(fresh_db, device_id, link_id) is True, (
         "Setelah interval >60 menit, snapshot baru harus ditulis"
@@ -153,20 +162,57 @@ def test_snapshot_is_limited_to_once_per_hour(fresh_db):
     assert snapshots[0]["id"] != first_id
     assert first_id in [row["id"] for row in snapshots]
 
+    assert _record(fresh_db, device_id, link_id) is False, (
+        "Evaluasi setelah snapshot kedua tetap harus ditahan selama satu jam"
+    )
+    assert len(fresh_db.list_fiber_predictions(link_id)) == 2
+
+
+def test_side_input_is_normalized(fresh_db):
+    device_id, link_id = _seed_link(fresh_db)
+
+    assert _record_side(fresh_db, device_id, link_id, "A") is True
+
+    rows = fresh_db.list_fiber_predictions(link_id)
+    assert len(rows) == 1
+    assert rows[0]["side"] == "a"
+    assert fresh_db.list_fiber_predictions(link_id, side="a")[0]["id"] == rows[0]["id"]
+
+
+def test_prediction_logs_are_bucketed_per_side(fresh_db):
+    device_id, link_id = _seed_link(fresh_db)
+
+    assert _record_side(fresh_db, device_id, link_id, "a", "sfp-sfpplus1") is True
+    assert _record_side(fresh_db, device_id, link_id, "b", "sfp-sfpplus2") is True, (
+        "Sisi B harus punya bucket sendiri, bukan tertahan snapshot sisi A"
+    )
+    assert _record_side(fresh_db, device_id, link_id, "a", "sfp-sfpplus1") is False
+    assert _record_side(fresh_db, device_id, link_id, "b", "sfp-sfpplus2") is False
+
+    rows = fresh_db.list_fiber_predictions(link_id)
+    assert len(rows) == 2
+    assert {row["side"] for row in rows} == {"a", "b"}
+
+
+def test_snapshot_interval_uses_minutes_not_seconds(fresh_db):
+    device_id, link_id = _seed_link(fresh_db)
+    assert _record(fresh_db, device_id, link_id) is True
+    row_id = fresh_db.list_fiber_predictions(link_id)[0]["id"]
+
+    _backdate(fresh_db, row_id, minutes=30)
+
+    assert _record(fresh_db, device_id, link_id) is False, (
+        "Snapshot 30 menit lalu masih berada dalam interval 60 menit"
+    )
+    assert len(fresh_db.list_fiber_predictions(link_id)) == 1
+
 
 def test_retention_removes_old_snapshot_but_keeps_latest(fresh_db):
     device_id, link_id = _seed_link(fresh_db)
     assert _record(fresh_db, device_id, link_id) is True
     old_id = fresh_db.list_fiber_predictions(link_id)[0]["id"]
 
-    old_ts = (datetime.now(timezone.utc) - timedelta(days=2)).strftime(
-        "%Y-%m-%dT%H:%M:%SZ"
-    )
-    with fresh_db.transaction() as conn:
-        conn.execute(
-            "UPDATE fiber_prediction_log SET evaluated_at = ? WHERE id = ?",
-            (old_ts, old_id),
-        )
+    _backdate(fresh_db, old_id, days=2)
 
     assert _record(fresh_db, device_id, link_id) is True
     new_id = fresh_db.list_fiber_predictions(link_id)[0]["id"]

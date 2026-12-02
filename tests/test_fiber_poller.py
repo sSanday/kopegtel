@@ -219,6 +219,10 @@ def test_poller_opens_and_resolves_fiber_predicted(fresh_db):
     assert "fiber_predicted" not in [p["kind"] for p in fresh_db.list_problems("open", 10)], (
         "Prediksi butuh dua evaluasi berturut-turut seperti masalah fiber lain"
     )
+    first_snapshots = fresh_db.list_fiber_predictions(link_id)
+    assert len(first_snapshots) == 1, (
+        "Prediksi harus dicatat sejak evaluasi pertama, bukan hanya saat problem terbuka"
+    )
     poller._evaluate_fiber_links()
 
     problems = [p for p in fresh_db.list_problems("open", 10) if p["kind"] == "fiber_predicted"]
