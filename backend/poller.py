@@ -568,22 +568,31 @@ def _evaluate_one_link(link, settings):
         bad = bool(bad_issues)
         count = (int(consec.get(kind) or 0) + 1) if bad else 0
         consec[kind] = count
-        if bad and count >= required:
-            for issue in bad_issues:
-                device_id = _issue_device_id(link, issue)
-                device = db.get_device(device_id)
-                if device is None or db.device_in_maintenance(device):
-                    continue  # ditekan selama pemeliharaan
-                pid, is_new = db.open_problem(
-                    device_id, kind, issue["severity"], issue["message"], link_id=link["id"]
-                )
-                if is_new:
-                    _dispatch_fiber_problem(
-                        device, kind, issue["severity"], issue["message"], pid,
-                        link=link, port=issue.get("port"),
-                        rx=issue.get("rx"), redaman=issue.get("redaman"),
+        if bad:
+            if count >= required:
+                for issue in bad_issues:
+                    device_id = _issue_device_id(link, issue)
+                    device = db.get_device(device_id)
+                    if device is None or db.device_in_maintenance(device):
+                        continue  # ditekan selama pemeliharaan
+                    pid, is_new = db.open_problem(
+                        device_id, kind, issue["severity"], issue["message"], link_id=link["id"]
                     )
-        elif not bad:
+                    if is_new:
+                        _dispatch_fiber_problem(
+                            device, kind, issue["severity"], issue["message"], pid,
+                            link=link, port=issue.get("port"),
+                            rx=issue.get("rx"), redaman=issue.get("redaman"),
+                        )
+            # Kind masih bermasalah di perangkat lain; tutup problem
+            # perangkat yang ujungnya sudah pulih.
+            bad_devices = {
+                _issue_device_id(link, issue) for issue in bad_issues
+            }
+            for device_id in (link.get("device_a_id"), link.get("device_b_id")):
+                if device_id and device_id not in bad_devices:
+                    db.resolve_problem(device_id, kind, link_id=link["id"])
+        else:
             fiber_calc.resolve_link_problems(link["id"], kind)
 
     metrics = {key: result.get(key) for key in fiber_calc.LINK_STATE_METRICS_KEYS}

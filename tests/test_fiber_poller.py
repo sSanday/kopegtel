@@ -40,7 +40,8 @@ def _device_payload():
     }
 
 
-def _seed_link(db_module, device_id, name="Link Uji", length_km=10.0):
+def _seed_link(db_module, device_id, name="Link Uji", length_km=10.0, *,
+               device_b_id=None, port_b=None):
     profile_id = db_module.create_optical_profile(
         {
             "name": f"Profil {name}",
@@ -60,8 +61,8 @@ def _seed_link(db_module, device_id, name="Link Uji", length_km=10.0):
             "name": name,
             "device_a_id": device_id,
             "port_a": "sfp-sfpplus1",
-            "device_b_id": None,
-            "port_b": None,
+            "device_b_id": device_b_id,
+            "port_b": port_b,
             "end_b_label": "ODC Pilar 12",
             "length_km": 10.0,
             "fiber_type": "SM G.652D",
@@ -245,3 +246,103 @@ def test_poller_opens_and_resolves_fiber_predicted(fresh_db):
     assert "fiber_predicted" not in open_kinds
     resolved = [p for p in fresh_db.list_problems("resolved", 10) if p["kind"] == "fiber_predicted"]
     assert resolved, "Prediksi yang tidak lagi relevan harus ditutup, bukan menggantung"
+
+
+def test_poller_resolves_predicted_problem_per_recovered_side(fresh_db):
+    """Dua ujung berisiko membuka dua problem; ujung yang pulih ditutup sendiri."""
+    device_a = fresh_db.create_device(_device_payload())
+    payload_b = _device_payload()
+    payload_b.update({"name": "Uji B", "ip": "10.0.0.2"})
+    device_b = fresh_db.create_device(payload_b)
+    link_id = _seed_link(
+        fresh_db, device_a, "Link Dua Ujung", length_km=33.0,
+        device_b_id=device_b, port_b="sfp-sfpplus1",
+    )
+
+    _hourly_trend(fresh_db, device_a, "sfp-sfpplus1", -14.2, -14.8)
+    _hourly_trend(fresh_db, device_b, "sfp-sfpplus1", -14.2, -14.8)
+    fresh_db.rollup_optical_hourly()
+
+    poller._evaluate_fiber_links()
+    poller._evaluate_fiber_links()
+    opened = [
+        p for p in fresh_db.list_problems("open", 20)
+        if p["kind"] == "fiber_predicted" and p["link_id"] == link_id
+    ]
+    assert {p["device_id"] for p in opened} == {device_a, device_b}
+
+    # Ujung B pulih jauh dari ambang; ujung A tetap menurun.
+    _hourly_flat(fresh_db, device_b, "sfp-sfpplus1", -12.0, hours=24, start_hours_ago=24)
+    fresh_db.rollup_optical_hourly()
+    poller._evaluate_fiber_links()
+
+    still_open = [
+        p for p in fresh_db.list_problems("open", 20)
+        if p["kind"] == "fiber_predicted" and p["link_id"] == link_id
+    ]
+    assert [p["device_id"] for p in still_open] == [device_a], (
+        "Ujung yang masih berisiko harus tetap terbuka"
+    )
+    resolved = [
+        p for p in fresh_db.list_problems("resolved", 20)
+        if p["kind"] == "fiber_predicted" and p["link_id"] == link_id
+    ]
+    assert [p["device_id"] for p in resolved] == [device_b], (
+        "Problem ujung B harus ditutup saat ujung B pulih"
+    )
+
+
+def test_poller_predicted_problem_deduped_and_alerted_once(fresh_db, monkeypatch):
+    """Evaluasi berulang memperbarui problem yang sama tanpa alert ulang."""
+    device_id = fresh_db.create_device(_device_payload())
+    link_id = _seed_link(fresh_db, device_id, "Link Dedupe", length_km=33.0)
+    _hourly_trend(fresh_db, device_id, "sfp-sfpplus1", -14.2, -14.8)
+    fresh_db.rollup_optical_hourly()
+
+    dispatched = []
+    monkeypatch.setattr(
+        poller, "_dispatch_fiber_problem",
+        lambda *args, **kwargs: dispatched.append(args[1]),
+    )
+
+    poller._evaluate_fiber_links()  # konfirmasi pertama
+    poller._evaluate_fiber_links()  # membuka problem
+    first = [
+        p for p in fresh_db.list_problems("open", 20)
+        if p["kind"] == "fiber_predicted" and p["link_id"] == link_id
+    ]
+    assert len(first) == 1
+
+    for _ in range(3):
+        poller._evaluate_fiber_links()
+
+    after = [
+        p for p in fresh_db.list_problems("open", 20)
+        if p["kind"] == "fiber_predicted" and p["link_id"] == link_id
+    ]
+    assert len(after) == 1, "Evaluasi berulang tidak boleh menggandakan problem"
+    assert after[0]["id"] == first[0]["id"]
+    assert after[0]["started_at"] == first[0]["started_at"]
+    assert dispatched.count("fiber_predicted") == 1, (
+        "Alert hanya dikirim saat problem pertama kali dibuka"
+    )
+
+
+def test_open_problem_updates_predicted_severity_in_place(fresh_db):
+    """ETA berubah: problem yang sama diperbarui, bukan dibuat ulang."""
+    device_id = fresh_db.create_device(_device_payload())
+    link_id = _seed_link(fresh_db, device_id, "Link Update")
+
+    pid1, is_new1 = fresh_db.open_problem(
+        device_id, "fiber_predicted", "warning", "ETA 8 hari", link_id=link_id
+    )
+    pid2, is_new2 = fresh_db.open_problem(
+        device_id, "fiber_predicted", "average", "ETA 6 hari", link_id=link_id
+    )
+
+    assert is_new1 is True
+    assert is_new2 is False
+    assert pid2 == pid1
+    problem = next(p for p in fresh_db.list_problems("open", 10) if p["id"] == pid1)
+    assert problem["severity"] == "average"
+    assert problem["message"] == "ETA 6 hari"

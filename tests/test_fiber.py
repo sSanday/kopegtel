@@ -279,3 +279,71 @@ def test_evaluate_link_unmonitored_b():
     assert result["attenuation_ba_db"] is None
     assert result["margin_b_db"] is None
     assert any(s["ok"] is False for s in result["steps"])
+
+
+def _predicted_issues(result):
+    return [i for i in result["issues"] if i["kind"] == "fiber_predicted"]
+
+
+def test_evaluate_link_predicted_severity_follows_project_scale():
+    # 7 hari ke ambang waspada -> average (lebih berat dari warning).
+    result = link_eval.evaluate_link(
+        _link(), PROFILE, FIBER_SETTINGS, _reading(-14.5, -1.0), None,
+        trend_rx_a=-0.5,
+    )
+    assert result["predictions"]["a"]["target"] == "warn"
+    assert result["predictions"]["a"]["days"] == pytest.approx(7.0)
+    assert _predicted_issues(result)[0]["severity"] == "average"
+
+    # 8 hari ke ambang waspada -> warning.
+    result = link_eval.evaluate_link(
+        _link(), PROFILE, FIBER_SETTINGS, _reading(-14.8, -1.0), None,
+        trend_rx_a=-0.175,
+    )
+    assert result["predictions"]["a"]["days"] == pytest.approx(8.0)
+    assert _predicted_issues(result)[0]["severity"] == "warning"
+
+    # 7 hari ke ambang kritis -> high.
+    result = link_eval.evaluate_link(
+        _link(), PROFILE, FIBER_SETTINGS, _reading(-18.5, -1.0), None,
+        trend_rx_a=-0.5,
+    )
+    assert result["predictions"]["a"]["target"] == "crit"
+    assert result["predictions"]["a"]["days"] == pytest.approx(7.0)
+    assert _predicted_issues(result)[0]["severity"] == "high"
+
+    # 11,67 hari ke ambang kritis -> average.
+    result = link_eval.evaluate_link(
+        _link(), PROFILE, FIBER_SETTINGS, _reading(-18.5, -1.0), None,
+        trend_rx_a=-0.3,
+    )
+    assert result["predictions"]["a"]["days"] == pytest.approx(0.5 / (0.3 / 7))
+    assert _predicted_issues(result)[0]["severity"] == "average"
+
+
+def test_evaluate_link_predicted_close_margin_prevents_flapping():
+    settings = dict(FIBER_SETTINGS)
+    settings.update({
+        "fiber_predict_horizon_days": 14,
+        "fiber_predict_close_margin_days": 3,
+        "fiber_predict_min_slope_db_per_week": 0.1,
+    })
+    gap = 0.5  # rx -14.5, warn -15.0
+
+    def evaluate(days, was_bad):
+        slope = -gap * 7 / days
+        return link_eval.evaluate_link(
+            _link(), PROFILE, settings, _reading(-14.5, -1.0), None,
+            trend_rx_a=slope, was_bad=was_bad,
+        )
+
+    # Di luar horizon, tetapi di dalam margin: hanya muncul saat sudah terbuka.
+    assert not _predicted_issues(evaluate(15.0, set()))
+    assert _predicted_issues(evaluate(15.0, {"fiber_predicted"}))
+
+    # ETA berayun di sekitar horizon tidak menutup problem.
+    for days in (13.0, 15.0, 16.5):
+        assert _predicted_issues(evaluate(days, {"fiber_predicted"})), days
+
+    # Baru hilang setelah melewati horizon + margin.
+    assert not _predicted_issues(evaluate(18.0, {"fiber_predicted"}))
