@@ -59,6 +59,7 @@ def _port_status(row, link, profile):
 def api_optical_summary():
     summary = db.optical_summary_counts()
     problem_links = []
+    at_risk = []
     for link in db.list_fiber_links():
         status, metrics = fiber_calc.cached_or_live_metrics(link)
         if status in ("warn", "crit"):
@@ -74,12 +75,6 @@ def api_optical_summary():
                     "margin_b_db": metrics.get("margin_b_db"),
                 }
             )
-    problem_links.sort(key=lambda item: (0 if item["status"] == "crit" else 1, -(item["attenuation_ab_db"] or 0)))
-    summary["problem_links"] = problem_links[:10]
-
-    at_risk = []
-    for link in db.list_fiber_links():
-        status, metrics = fiber_calc.cached_or_live_metrics(link)
         for side in ("a", "b"):
             days = metrics.get(f"predicted_days_{side}")
             if days is None:
@@ -98,6 +93,8 @@ def api_optical_summary():
                     "port": link["port_a"] if side == "a" else link.get("port_b"),
                 }
             )
+    problem_links.sort(key=lambda item: (0 if item["status"] == "crit" else 1, -(item["attenuation_ab_db"] or 0)))
+    summary["problem_links"] = problem_links[:10]
     at_risk.sort(key=lambda item: item["days"])
     summary["links_at_risk"] = len(at_risk)
     summary["at_risk_links"] = at_risk[:5]

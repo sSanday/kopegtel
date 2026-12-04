@@ -37,6 +37,12 @@ LINK_STATE_METRICS_KEYS = (
     "predicted_slope_a", "predicted_slope_b",
 )
 
+# Cache dari versi sebelum fitur prediksi belum punya field ini; jika salah
+# satu hilang, evaluasi live lebih aman daripada menyembunyikan link berisiko.
+PREDICTION_METRIC_KEYS = tuple(
+    key for key in LINK_STATE_METRICS_KEYS if key.startswith("predicted_")
+)
+
 
 def _since(days):
     return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:00:00Z")
@@ -184,7 +190,7 @@ def public_eval(result):
 
 
 def cached_or_live_metrics(link):
-    """Metrik ringkas untuk daftar/kartu: baca cache, fallback hitung sekali."""
+    """Metrik ringkas untuk daftar/kartu: baca cache lengkap, fallback hitung sekali."""
     state = db.get_link_state(link["id"])
     if state and state.get("metrics"):
         try:
@@ -193,7 +199,7 @@ def cached_or_live_metrics(link):
             metrics = json.loads(state["metrics"] or "{}")
         except Exception:
             metrics = {}
-        if state.get("status"):
+        if state.get("status") and all(key in metrics for key in PREDICTION_METRIC_KEYS):
             return state["status"], metrics
     result = evaluate_link(link)
     metrics = {k: result.get(k) for k in LINK_STATE_METRICS_KEYS}

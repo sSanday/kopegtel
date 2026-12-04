@@ -5,6 +5,7 @@ HANYA di tests/). Memverifikasi 2-pembacaan-berturut-turut untuk membuka
 masalah, histeresis saat pulih, dan atribusi severity LOS.
 """
 
+import json
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -346,3 +347,25 @@ def test_open_problem_updates_predicted_severity_in_place(fresh_db):
     problem = next(p for p in fresh_db.list_problems("open", 10) if p["id"] == pid1)
     assert problem["severity"] == "average"
     assert problem["message"] == "ETA 6 hari"
+
+
+def test_poller_caches_prediction_metrics(fresh_db):
+    """Cache optical_link_state harus memuat field prediksi untuk summary."""
+    device_id = fresh_db.create_device(_device_payload())
+    link_id = _seed_link(fresh_db, device_id, "Link Cache Prediksi", length_km=33.0)
+    _hourly_trend(
+        fresh_db, device_id, "sfp-sfpplus1", -14.2, -14.8,
+        hours=72, end_hours_ago=25,
+    )
+    fresh_db.rollup_optical_hourly()
+
+    poller._evaluate_fiber_links()
+
+    state = fresh_db.get_link_state(link_id)
+    assert state is not None
+    metrics = json.loads(state["metrics"])
+    assert metrics["predicted_days_a"] is not None
+    assert 0 < metrics["predicted_days_a"] <= 14
+    assert metrics["predicted_target_a"] == "warn"
+    assert metrics["predicted_threshold_a"] == pytest.approx(-15.0)
+    assert metrics["predicted_slope_a"] < 0
