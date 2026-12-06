@@ -347,10 +347,35 @@
 
   const svg = document.getElementById("topology-svg");
   const mapGroup = document.getElementById("map-group");
+  const mapStatus = document.getElementById("map-status");
+  const mapSearch = document.getElementById("map-search");
+  const mapUnlinked = document.getElementById("map-unlinked");
+  const mapUnlinkedCount = document.getElementById("map-unlinked-count");
+  const mapFilterReset = document.getElementById("map-filter-reset");
+  const mapRelate = document.getElementById("map-relate");
+  const mapSubtitle = document.getElementById("map-subtitle");
   const mapTruncation = document.getElementById("map-truncation");
-  const mapEmptyHint = document.getElementById("map-empty-hint");
-  const mapDetail = document.getElementById("map-detail");
+  const mapState = document.getElementById("map-state");
+  const mapStateText = document.getElementById("map-state-text");
+  const mapStateAction = document.getElementById("map-state-action");
+  const mapNote = document.getElementById("map-note");
+  const mapScroll = document.getElementById("map-scroll");
+  const mapLegendFiber = document.getElementById("map-legend-fiber");
+  const mapLegendUnlinked = document.getElementById("map-legend-unlinked");
+  const mapDetailEmpty = document.getElementById("map-detail-empty");
+  const mapDetailContent = document.getElementById("map-detail-content");
+  const mapDetailUplink = document.getElementById("map-detail-uplink");
+  const mapUplinkField = document.getElementById("map-uplink-field");
+  const mapUplink = document.getElementById("map-uplink");
+  const mapUplinkSave = document.getElementById("map-uplink-save");
+  const mapUplinkStatus = document.getElementById("map-uplink-status");
   const NS = "http://www.w3.org/2000/svg";
+  const MAP_GHOST_ID = "__relasi__";
+  const NODE_W = 170;
+  const NODE_H = 56;
+  const GAP_X = 26;
+  const GAP_Y = 84;
+  const PAD = 30;
 
   function statusClass(status) {
     if (status === "online") return "map-node--ok";
@@ -368,8 +393,162 @@
     return node;
   }
 
-  function layoutTopology(nodes) {
-    const byId = new Map(nodes.map((n) => [n.id, n]));
+  let topologyData = null;
+  let selectedId = null;
+  const mapFilters = { status: "all", query: "", onlyUnlinked: false };
+
+  function mapNodes() {
+    return (topologyData && topologyData.nodes) || [];
+  }
+
+  function mapNodeById(id) {
+    return mapNodes().find((node) => node.id === id) || null;
+  }
+
+  function canEditTopology() {
+    const role = (window.__nmsMe || {}).role;
+    return role === "admin" || role === "operator";
+  }
+
+  function descendantIds(nodes, rootId) {
+    const children = new Map();
+    for (const node of nodes) {
+      if (node.parent_id == null) continue;
+      if (!children.has(node.parent_id)) children.set(node.parent_id, []);
+      children.get(node.parent_id).push(node.id);
+    }
+    const result = new Set();
+    const stack = [...(children.get(rootId) || [])];
+    while (stack.length) {
+      const id = stack.pop();
+      if (result.has(id)) continue;
+      result.add(id);
+      stack.push(...(children.get(id) || []));
+    }
+    return result;
+  }
+
+  function populateUplinkEditorIfNeeded(node, preserveEditor) {
+    if (preserveEditor && !mapUplinkField.hidden) return;
+    populateUplinkEditor(node);
+  }
+
+  function populateUplinkEditor(node) {
+    if (!canEditTopology()) {
+      mapUplinkField.hidden = true;
+      mapUplink.innerHTML = "";
+      return;
+    }
+    mapUplinkField.hidden = false;
+    mapUplink.innerHTML = "";
+
+    const addOption = (label, value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      mapUplink.appendChild(option);
+    };
+
+    addOption("Tanpa uplink", "");
+    const excluded = descendantIds(mapNodes(), node.id);
+    let currentListed = false;
+    for (const candidate of mapNodes()) {
+      if (candidate.id === node.id || excluded.has(candidate.id)) continue;
+      if (candidate.id === node.parent_id) currentListed = true;
+      addOption(`${candidate.name} · ${candidate.ip}`, String(candidate.id));
+    }
+    if (node.parent_id != null && !currentListed) {
+      if (node.parent_name) {
+        addOption(`${node.parent_name} (di luar tampilan)`, String(node.parent_id));
+      } else {
+        addOption(`Perangkat #${node.parent_id} (tidak ditemukan)`, String(node.parent_id));
+      }
+    }
+
+    mapUplink.value = node.parent_id == null ? "" : String(node.parent_id);
+    mapUplink.dataset.original = mapUplink.value;
+    mapUplinkSave.disabled = true;
+    mapUplinkSave.classList.remove("is-busy");
+    mapUplinkSave.textContent = "Simpan relasi";
+    mapUplinkStatus.textContent = "";
+    mapUplinkStatus.classList.remove("is-pending", "is-error");
+  }
+
+  function updateUplinkDirty() {
+    const original = mapUplink.dataset.original || "";
+    const dirty = mapUplink.value !== original;
+    mapUplinkSave.disabled = !dirty;
+    mapUplinkSave.classList.remove("is-busy");
+    mapUplinkSave.textContent = "Simpan relasi";
+    mapUplinkStatus.textContent = dirty ? "Belum disimpan." : "";
+    mapUplinkStatus.classList.toggle("is-pending", dirty);
+    mapUplinkStatus.classList.remove("is-error");
+  }
+
+  function isUplinkDirty() {
+    return !mapUplinkField.hidden && Boolean(mapUplinkSave) && !mapUplinkSave.disabled;
+  }
+
+  function startRelateFlow() {
+    if (!topologyData || !mapNodes().length) return;
+    if (visibleMapNodes(topologyData).length === 0) resetClientFilters();
+    const pool = visibleMapNodes(topologyData);
+    const target = pool.find((node) => !node.parent_id) || pool[0] || mapNodes()[0];
+    if (!target) return;
+    selectNode(target.id);
+    mapUplink.focus();
+  }
+
+  async function saveUplink() {
+    if (!canEditTopology() || selectedId == null) return;
+    const parentId = mapUplink.value ? Number(mapUplink.value) : null;
+    if (mapUplink.value === (mapUplink.dataset.original || "")) return;
+    mapUplinkSave.disabled = true;
+    mapUplinkSave.classList.add("is-busy");
+    mapUplinkSave.textContent = "Menyimpan...";
+    mapUplinkStatus.textContent = "Menyimpan relasi...";
+    mapUplinkStatus.classList.add("is-pending");
+    mapUplinkStatus.classList.remove("is-error");
+    try {
+      await window.apiFetch(`/api/devices/${selectedId}/uplink`, {
+        method: "PATCH",
+        body: { parent_id: parentId },
+      });
+      if (mapFilters.onlyUnlinked) mapFilters.onlyUnlinked = false;
+      window.NMSUi.toast("Relasi disimpan.");
+      await loadMaps({ silent: true });
+      if (selectedId != null) {
+        selectNode(selectedId);
+        mapUplinkStatus.textContent = "Tersimpan.";
+        mapUplinkStatus.classList.remove("is-pending");
+        mapUplinkSave.classList.remove("is-busy");
+        mapUplinkSave.textContent = "Simpan relasi";
+      }
+    } catch (error) {
+      mapUplinkStatus.classList.remove("is-pending");
+      mapUplinkStatus.classList.add("is-error");
+      mapUplinkStatus.textContent = error.message;
+      mapUplinkSave.classList.remove("is-busy");
+      mapUplinkSave.disabled = false;
+      mapUplinkSave.textContent = "Simpan relasi";
+    }
+  }
+
+  function visibleMapNodes(data) {
+    const query = mapFilters.query.trim().toLowerCase();
+    return ((data && data.nodes) || []).filter((node) => {
+      if (mapFilters.status !== "all" && node.status !== mapFilters.status) return false;
+      if (mapFilters.onlyUnlinked && node.parent_id) return false;
+      if (query) {
+        const haystack = `${node.name} ${node.ip}`.toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+      return true;
+    });
+  }
+
+  function layoutTopology(nodes, showGhost) {
+    const byId = new Map(nodes.map((node) => [node.id, node]));
     const children = new Map();
     const roots = [];
     for (const node of nodes) {
@@ -380,6 +559,24 @@
         roots.push(node);
       }
     }
+
+    let ghostId = null;
+    if (showGhost) {
+      ghostId = MAP_GHOST_ID;
+      const ghost = {
+        id: ghostId,
+        name: "Relasi belum diatur",
+        ip: "",
+        type: "ghost",
+        status: "ghost",
+        parent_id: null,
+      };
+      children.set(ghostId, roots.slice());
+      roots.length = 0;
+      roots.push(ghost);
+      byId.set(ghostId, ghost);
+    }
+
     // Penjenjangan BFS dari akar; simpul tanpa akar masuk level 0.
     const level = new Map();
     const queue = roots.map((root) => [root, 0]);
@@ -393,12 +590,13 @@
         queue.push([child, lvl + 1]);
       }
     }
-    for (const node of nodes) {
+    const allNodes = showGhost ? [...nodes, byId.get(MAP_GHOST_ID)] : nodes;
+    for (const node of allNodes) {
       if (!level.has(node.id)) level.set(node.id, 0);
     }
 
     const levels = new Map();
-    for (const node of nodes) {
+    for (const node of allNodes) {
       const lvl = level.get(node.id);
       if (!levels.has(lvl)) levels.set(lvl, []);
       levels.get(lvl).push(node);
@@ -406,47 +604,117 @@
     for (const list of levels.values()) {
       list.sort((a, b) => a.name.localeCompare(b.name));
     }
-    return { levels, children: children, byId };
+    return { levels, children, byId, ghostId };
   }
 
-  const NODE_W = 170;
-  const NODE_H = 56;
-  const GAP_X = 26;
-  const GAP_Y = 84;
-  const PAD = 30;
+  function updateMapChrome() {
+    const nodes = mapNodes();
+    mapUnlinkedCount.textContent = String(nodes.filter((node) => !node.parent_id).length);
+    mapUnlinked.classList.toggle("is-active", mapFilters.onlyUnlinked);
+    mapUnlinked.setAttribute("aria-pressed", String(mapFilters.onlyUnlinked));
+    mapFilterReset.hidden = !(mapFilters.status !== "all" || mapFilters.query || mapFilters.onlyUnlinked);
+    mapRelate.hidden = !canEditTopology() || !nodes.length;
+  }
 
-  let topologyData = null;
-  let selectedId = null;
+  function showMapState(text, actionLabel, handler) {
+    mapStateText.textContent = text;
+    mapStateAction.hidden = !actionLabel;
+    mapStateAction.textContent = actionLabel || "";
+    mapStateAction.onclick = handler || null;
+    mapState.hidden = false;
+    mapScroll.hidden = true;
+    mapNote.hidden = true;
+  }
+
+  function hideMapState() {
+    mapState.hidden = true;
+    mapScroll.hidden = false;
+  }
+
+  function resetClientFilters() {
+    mapFilters.status = "all";
+    mapFilters.query = "";
+    mapFilters.onlyUnlinked = false;
+    mapStatus.value = "all";
+    mapSearch.value = "";
+    mapUnlinked.setAttribute("aria-pressed", "false");
+    mapUnlinked.classList.remove("is-active");
+    if (topologyData) {
+      updateMapChrome();
+      renderTopology(topologyData);
+    }
+  }
 
   function renderTopology(data) {
+    const sameData = topologyData === data;
     topologyData = data;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
     const nodes = data.nodes || [];
-    document.getElementById("map-total").textContent = String(data.total);
+    const total = data.total == null ? nodes.length : data.total;
+    const fiberCount = (data.fiber_links || []).length;
+    const online = nodes.filter((node) => node.status === "online").length;
+    const uplinkCount = nodes.filter((node) => node.parent_id).length;
+
+    document.getElementById("map-total").textContent = String(total);
     document.getElementById("map-total-meta").textContent = data.truncated
-      ? `Menampilkan 60 dari ${data.total}`
+      ? `Menampilkan ${nodes.length} dari ${total}`
       : "Pada topologi";
-    const online = nodes.filter((n) => n.status === "online").length;
     document.getElementById("map-online").textContent = String(online);
     document.getElementById("map-online-pct").textContent = nodes.length ? `${Math.round((online / nodes.length) * 100)}%` : "-";
-    document.getElementById("map-degraded").textContent = String(nodes.filter((n) => n.status === "degraded").length);
-    document.getElementById("map-offline").textContent = String(nodes.filter((n) => n.status === "offline").length);
+    document.getElementById("map-degraded").textContent = String(nodes.filter((node) => node.status === "degraded").length);
+    document.getElementById("map-offline").textContent = String(nodes.filter((node) => node.status === "offline").length);
+    mapSubtitle.textContent = `${total} perangkat · ${uplinkCount} punya uplink · ${fiberCount} link fiber`;
 
     mapTruncation.hidden = !data.truncated;
     if (data.truncated) {
-      mapTruncation.textContent = `Topologi dipotong: menampilkan 60 dari ${data.total} perangkat. Pilih grup untuk menyaring.`;
+      mapTruncation.textContent = `Topologi dipotong: menampilkan ${nodes.length} dari ${total} perangkat. Pilih grup untuk menyaring.`;
     }
-    mapEmptyHint.hidden = nodes.length > 0;
+
+    mapLegendFiber.hidden = fiberCount === 0;
+    updateMapChrome();
 
     if (nodes.length === 0) {
-      svg.setAttribute("viewBox", "0 0 400 120");
-      const text = el("text", { x: 200, y: 60, "text-anchor": "middle", class: "map-node__meta" }, svg);
-      text.textContent = "Belum ada perangkat";
+      mapLegendUnlinked.hidden = true;
+      clearSelection();
+      if (data.group != null) {
+        showMapState("Grup ini belum punya perangkat.", "Tampilkan semua grup", () => {
+          mapGroup.value = "all";
+          loadMaps();
+        });
+      } else {
+        showMapState("Belum ada perangkat pada topologi.", "Buka Inventaris", () => {
+          window.location.href = "inventory.html#hosts";
+        });
+      }
       return;
     }
 
-    const { levels } = layoutTopology(nodes);
+    const visible = visibleMapNodes(data);
+    const visibleIds = new Set(visible.map((node) => node.id));
+    const drawableEdges = (data.edges || []).filter(
+      (edge) => visibleIds.has(edge.from) && visibleIds.has(edge.to)
+    );
+    const showGhost = nodes.every((node) => !node.parent_id);
+    const uplinkOutside = !showGhost && visible.some((node) => node.parent_id) && drawableEdges.length === 0;
+    mapLegendUnlinked.hidden = !showGhost;
+    mapNote.hidden = true;
+    if (showGhost) {
+      mapNote.textContent = `Relasi belum diatur. 0 dari ${nodes.length} perangkat punya uplink.`;
+      mapNote.hidden = false;
+    } else if (uplinkOutside) {
+      mapNote.textContent = "Uplink berada di luar tampilan saat ini.";
+      mapNote.hidden = false;
+    }
+
+    if (visible.length === 0) {
+      clearSelection();
+      showMapState("Tidak ada perangkat yang cocok dengan filter.", "Hapus filter", resetClientFilters);
+      return;
+    }
+
+    hideMapState();
+    const { levels, children, byId, ghostId } = layoutTopology(visible, showGhost);
     const levelKeys = [...levels.keys()].sort((a, b) => a - b);
     const maxPerRow = Math.max(...levelKeys.map((lvl) => levels.get(lvl).length), 1);
     const width = PAD * 2 + maxPerRow * NODE_W + (maxPerRow - 1) * GAP_X;
@@ -466,7 +734,22 @@
       }
     });
 
-    const byId = new Map(nodes.map((n) => [n.id, n]));
+    if (ghostId) {
+      const from = positions.get(ghostId);
+      for (const child of children.get(ghostId) || []) {
+        const to = positions.get(child.id);
+        if (!from || !to) continue;
+        el(
+          "path",
+          {
+            class: "map-link map-link--ghost",
+            d: `M${from.x + NODE_W / 2} ${from.y + NODE_H} C ${from.x + NODE_W / 2} ${from.y + NODE_H + GAP_Y / 2}, ${to.x + NODE_W / 2} ${to.y - GAP_Y / 2}, ${to.x + NODE_W / 2} ${to.y}`,
+          },
+          svg
+        );
+      }
+    }
+
     for (const edge of data.edges || []) {
       const from = positions.get(edge.from);
       const to = positions.get(edge.to);
@@ -485,7 +768,7 @@
       );
     }
 
-    // Garis fiber digambar di atas garis parent–child, berwarna sesuai status link.
+    // Garis fiber digambar di atas garis parent-child, berwarna sesuai status link.
     for (const fiber of data.fiber_links || []) {
       const from = positions.get(fiber.device_a_id);
       const to = positions.get(fiber.device_b_id);
@@ -507,15 +790,27 @@
         `${fiber.name} · A→B ${fiber.attenuation_ab_db == null ? "-" : `${Number(fiber.attenuation_ab_db).toFixed(2)} dB`}`;
     }
 
-    for (const node of nodes) {
+    if (ghostId) {
+      const pos = positions.get(ghostId);
+      const ghost = el("g", { class: "map-node map-node--ghost", "aria-hidden": "true" }, svg);
+      el("rect", { x: pos.x, y: pos.y, width: NODE_W, height: NODE_H, rx: 12 }, ghost);
+      const nameText = el("text", { class: "map-node__name", x: pos.x + 14, y: pos.y + 23 }, ghost);
+      nameText.textContent = "Relasi belum diatur";
+      const metaText = el("text", { class: "map-node__meta", x: pos.x + 14, y: pos.y + 40 }, ghost);
+      metaText.textContent = `0 dari ${nodes.length} punya uplink`;
+    }
+
+    for (const node of visible) {
       const pos = positions.get(node.id);
+      if (!pos) continue;
+      const statusMeta = STATUS_META[node.status] || STATUS_META.unknown;
       const group = el(
         "g",
         {
           class: `map-node ${statusClass(node.status)}`,
           tabindex: "0",
           role: "button",
-          "aria-label": `${node.name}, ${node.status}`,
+          "aria-label": `${node.name}, ${statusMeta.label}${node.parent_id ? "" : ", tanpa uplink"}`,
           "data-id": String(node.id),
         },
         svg
@@ -526,6 +821,7 @@
       nameText.textContent = node.name.length > 22 ? `${node.name.slice(0, 21)}…` : node.name;
       const metaText = el("text", { class: "map-node__meta", x: pos.x + 28, y: pos.y + 40 }, group);
       metaText.textContent = `${node.ip}${node.group_name ? ` · ${node.group_name}` : ""}`;
+      el("title", {}, group).textContent = `${node.name} · ${node.ip}`;
 
       group.addEventListener("click", () => selectNode(node.id));
       group.addEventListener("keydown", (event) => {
@@ -535,31 +831,46 @@
         }
       });
     }
+
+    if (selectedId != null && visible.some((node) => node.id === selectedId)) {
+      selectNode(selectedId, sameData);
+    } else {
+      clearSelection();
+    }
   }
 
-  function selectNode(id) {
-    selectedId = id;
-    svg.querySelectorAll(".map-node").forEach((node) => {
-      node.classList.toggle("is-selected", Number(node.dataset.id) === id);
+  function selectNode(id, preserveEditor = false) {
+    const node = mapNodeById(id);
+    if (!node) {
+      clearSelection();
+      return;
+    }
+    selectedId = node.id;
+    svg.querySelectorAll(".map-node[data-id]").forEach((item) => {
+      item.classList.toggle("is-selected", Number(item.dataset.id) === node.id);
     });
-    const node = (topologyData && topologyData.nodes || []).find((item) => item.id === id);
-    if (!node) return;
-    mapDetail.hidden = false;
-    const meta = STATUS_META[node.status] || STATUS_META.unknown;
+    mapDetailEmpty.hidden = true;
+    mapDetailContent.hidden = false;
+
+    const statusMeta = STATUS_META[node.status] || STATUS_META.unknown;
     document.getElementById("map-detail-title").textContent = node.name;
     document.getElementById("map-detail-type").textContent = `${TYPE_LABELS[node.type] || node.type}${node.location ? ` · ${node.location}` : ""}`;
     document.getElementById("map-detail-ip").textContent = node.ip;
-    document.getElementById("map-detail-status").textContent = meta.label;
+    document.getElementById("map-detail-status").textContent = statusMeta.label;
     document.getElementById("map-detail-latency").textContent = node.latency_ms == null ? "-" : `${Number(node.latency_ms).toFixed(0)} ms`;
     document.getElementById("map-detail-group").textContent = node.group_name || "-";
     document.getElementById("map-detail-location").textContent = node.location || "-";
     document.getElementById("map-detail-link").href = `inventory.html#host/${node.id}`;
+    mapDetailUplink.textContent = node.parent_id
+      ? (node.parent_name || `Perangkat #${node.parent_id}`)
+      : "Tanpa uplink";
+    populateUplinkEditorIfNeeded(node, preserveEditor);
 
     // Link fiber yang melibatkan perangkat ini (redaman A→B / B→A), termasuk ujung B non-perangkat.
     const fiberBlock = document.getElementById("map-fiber");
     const fiberList = document.getElementById("map-fiber-list");
     const fiberLinks = ((topologyData && (topologyData.fiber_links_all || topologyData.fiber_links)) || []).filter(
-      (fiber) => fiber.device_a_id === id || fiber.device_b_id === id
+      (fiber) => fiber.device_a_id === node.id || fiber.device_b_id === node.id
     );
     if (fiberLinks.length === 0) {
       fiberBlock.hidden = true;
@@ -568,39 +879,80 @@
       fiberBlock.hidden = false;
       fiberList.innerHTML = fiberLinks
         .map((fiber) => {
-          const isA = fiber.device_a_id === id;
+          const isA = fiber.device_a_id === node.id;
           const direction = isA ? "ujung A → B" : "ujung B → A";
           const bLabel = fiber.device_b_name
             ? `${fiber.device_b_name} · ${fiber.port_b || "?"}`
             : (fiber.end_b_label || "Ujung B tidak terpantau");
           const att = isA ? fiber.attenuation_ab_db : fiber.attenuation_ba_db;
-          const meta = fiber.status === "crit" ? "Kritis" : fiber.status === "warn" ? "Waspada" : fiber.status === "unknown" ? "Tidak diketahui" : "Normal";
+          const fiberMeta = fiber.status === "crit" ? "Kritis" : fiber.status === "warn" ? "Waspada" : fiber.status === "unknown" ? "Tidak diketahui" : "Normal";
           const statusCls = fiber.status === "crit" ? "avail avail--down" : fiber.status === "warn" ? "avail avail--warn" : fiber.status === "unknown" ? "avail" : "avail avail--ok";
           return (
             `<li><a class="linklike" href="fiber.html#links/${fiber.id}">${escapeHtml(fiber.name)}</a>` +
             `<span class="fiber-link-meta">${escapeHtml(direction)} · lawan: ${escapeHtml(bLabel)} · redaman <b>${att == null ? "-" : `${Number(att).toFixed(2)} dB`}</b> · ${escapeHtml(String(fiber.length_km))} km</span>` +
-            `<span class="${statusCls}">${escapeHtml(meta)}</span></li>`
+            `<span class="${statusCls}">${escapeHtml(fiberMeta)}</span></li>`
           );
         })
         .join("");
     }
   }
 
-  async function loadMaps() {
+  function clearSelection() {
+    selectedId = null;
+    svg.querySelectorAll(".map-node").forEach((node) => node.classList.remove("is-selected"));
+    mapDetailEmpty.hidden = false;
+    mapDetailContent.hidden = true;
+    mapUplinkField.hidden = true;
+    mapUplinkStatus.textContent = "";
+  }
+
+  async function loadMaps(options = {}) {
+    const silent = Boolean(options.silent);
+    if (silent && isUplinkDirty()) return;
+
     const params = new URLSearchParams();
     if (mapGroup.value && mapGroup.value !== "all") params.set("group", mapGroup.value);
+
+    if (!silent && !topologyData) {
+      mapSubtitle.textContent = "Memuat topologi...";
+      showMapState("Memuat topologi...", "", null);
+    }
+
     try {
       const data = await window.apiFetch(`/api/topology?${params.toString()}`);
       renderTopology(data);
+      updateMapChrome();
     } catch (error) {
-      while (svg.firstChild) svg.removeChild(svg.firstChild);
-      const text = el("text", { x: 200, y: 60, "text-anchor": "middle", class: "map-node__meta" }, svg);
-      text.textContent = `Gagal memuat topologi: ${error.message}`;
-      svg.setAttribute("viewBox", "0 0 400 120");
+      clearSelection();
+      mapRelate.hidden = true;
+      mapSubtitle.textContent = "Data topologi tidak tersedia.";
+      showMapState(`Gagal memuat topologi: ${error.message}`, "Coba lagi", () => {
+        showMapState("Memuat topologi...", "", null);
+        loadMaps();
+      });
     }
   }
 
-  mapGroup.addEventListener("change", loadMaps);
+  mapGroup.addEventListener("change", () => loadMaps());
+  mapStatus.addEventListener("change", () => {
+    mapFilters.status = mapStatus.value;
+    updateMapChrome();
+    if (topologyData) renderTopology(topologyData);
+  });
+  mapSearch.addEventListener("input", debounce(() => {
+    mapFilters.query = mapSearch.value.trim();
+    updateMapChrome();
+    if (topologyData) renderTopology(topologyData);
+  }, 200));
+  mapUnlinked.addEventListener("click", () => {
+    mapFilters.onlyUnlinked = !mapFilters.onlyUnlinked;
+    updateMapChrome();
+    if (topologyData) renderTopology(topologyData);
+  });
+  mapFilterReset.addEventListener("click", resetClientFilters);
+  mapUplink.addEventListener("change", updateUplinkDirty);
+  mapUplinkSave.addEventListener("click", saveUplink);
+  mapRelate.addEventListener("click", startRelateFlow);
 
   /* =====================================================
      Boot
@@ -621,7 +973,7 @@
       if (current === "problems") loadProblems();
       else if (current === "hosts") { loadHosts(); loadHostStats(); }
       else if (current === "latest-data") loadLatest();
-      else if (current === "maps") loadMaps();
+      else if (current === "maps") loadMaps({ silent: true });
     }, 15000);
     window.addEventListener("nms:devices-changed", () => {
       window.NMSStore.invalidate();

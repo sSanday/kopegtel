@@ -1,0 +1,306 @@
+/* =========================================================
+   Peta topologi kanvas operasional
+   Gaya tambahan untuk panel Peta di monitoring.html.
+   Semua warna memakai token dari tokens.css.
+   ========================================================= */
+
+.map-layout {
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.85fr);
+  align-items: stretch;
+}
+
+.map-panel {
+  min-width: 0;
+}
+
+.map-panel__head {
+  align-items: flex-start;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.15rem;
+  border-top: 1px solid var(--line);
+}
+
+.map-toolbar .field {
+  margin: 0;
+}
+
+.field--compact select {
+  height: 36px;
+  padding-left: 0.7rem;
+  font-size: 0.78rem;
+}
+
+.field--compact input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+  height: 36px;
+  padding-left: 0.7rem;
+  font-size: 0.78rem;
+}
+
+.field--search.field--compact {
+  flex: 1 1 190px;
+  min-width: 150px;
+}
+
+.btn--compact {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  font-size: 0.76rem;
+}
+
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.chip-toggle:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  color: var(--ink);
+}
+
+.chip-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chip-toggle.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--ink);
+}
+
+.chip-toggle__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-toggle.is-active .chip-toggle__count {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+.map-state {
+  padding: 2rem 1.15rem;
+  text-align: center;
+}
+
+.map-state__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.map-state .btn {
+  margin-top: 0.85rem;
+}
+
+.map-note {
+  margin: 0;
+  padding: 0.7rem 1.15rem 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.map-note strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.map-detail__empty {
+  padding: 0.4rem 0 0.8rem;
+}
+
+.map-detail__empty-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.map-detail__empty-text {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.map-uplink {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.map-uplink .field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.map-uplink .field > span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.map-uplink .field select {
+  width: 100%;
+  height: 40px;
+  padding-left: 0.7rem;
+  font-size: 0.78rem;
+}
+
+.map-uplink__hint {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.map-uplink__status {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.map-uplink__status:empty {
+  margin: 0;
+}
+
+.map-uplink__status.is-pending {
+  color: var(--accent);
+}
+
+.map-uplink__status.is-error {
+  color: var(--danger);
+}
+
+#map-uplink-save:disabled:not(.is-busy) {
+  opacity: 0.45;
+  filter: saturate(0.5);
+  cursor: not-allowed;
+}
+
+.map-link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent-2) 70%, var(--line-emphasis));
+  stroke-width: 1.8;
+}
+
+.map-link--warn {
+  stroke: color-mix(in srgb, var(--warn) 78%, var(--line-emphasis));
+}
+
+.map-link--down {
+  stroke: color-mix(in srgb, var(--danger) 78%, var(--line-emphasis));
+}
+
+.map-link--ghost {
+  stroke: var(--line-emphasis);
+  stroke-dasharray: 4 5;
+  animation: none;
+}
+
+.map-node--ghost {
+  cursor: default;
+}
+
+.map-node--ghost rect,
+.map-node--ghost:hover rect,
+.map-node--ghost:focus-visible rect {
+  fill: var(--surface-2);
+  stroke: var(--line-emphasis);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.2;
+  filter: none;
+}
+
+.map-node--ghost .map-node__name {
+  fill: var(--ink-soft);
+}
+
+.map-node--ghost .map-node__meta {
+  fill: var(--ink-faint);
+}
+
+.legend-dot--idle {
+  background: var(--idle);
+}
+
+@media (max-width: 1100px) {
+  .map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .map-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .map-toolbar .field,
+  .map-toolbar .btn,
+  .map-toolbar .chip-toggle {
+    width: 100%;
+  }
+
+  .map-toolbar .field {
+    flex: 0 0 auto;
+  }
+
+  .map-toolbar .field select {
+    width: 100%;
+  }
+
+  .field--compact select,
+  .field--compact input:not([type="checkbox"]):not([type="radio"]),
+  .btn--compact,
+  .chip-toggle {
+    min-height: 44px;
+  }
+
+  .map-uplink .field select {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-toggle {
+    transition: none;
+  }
+
+  .map-link,
+  .map-node__dot {
+    animation: none;
+  }
+}

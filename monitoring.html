@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
   <link rel="stylesheet" href="assets/css/tokens.css?v=3" />
   <link rel="stylesheet" href="assets/css/dashboard.css?v=28" />
+  <link rel="stylesheet" href="assets/css/topology.css?v=5" />
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -264,46 +265,97 @@
 
         <div class="map-layout">
           <section class="panel map-panel" aria-labelledby="map-title">
-            <div class="panel__head panel__head--stack">
+            <div class="panel__head map-panel__head">
               <div>
-                <h2 class="panel__title" id="map-title">Topologi jaringan</h2>
-                <p class="panel__sub">Klik perangkat untuk melihat detail · gunakan Tab untuk menavigasi</p>
+                <h2 class="panel__title" id="map-title">Peta topologi</h2>
+                <p class="panel__sub" id="map-subtitle">Memuat ringkasan topologi...</p>
               </div>
-              <label class="field">
+              <button class="btn btn--ghost" id="map-relate" type="button" hidden>Atur relasi</button>
+            </div>
+
+            <div class="map-toolbar">
+              <label class="field field--compact">
                 <span class="sr-only">Filter grup</span>
                 <select id="map-group"><option value="all">Semua grup</option></select>
               </label>
+              <label class="field field--compact">
+                <span class="sr-only">Filter status</span>
+                <select id="map-status">
+                  <option value="all">Semua status</option>
+                  <option value="online">Tersambung</option>
+                  <option value="degraded">Degradasi</option>
+                  <option value="offline">Terputus</option>
+                  <option value="unknown">Tidak diketahui</option>
+                </select>
+              </label>
+              <label class="field field--search field--compact">
+                <span class="sr-only">Cari perangkat</span>
+                <input id="map-search" type="search" placeholder="Cari nama atau IP" autocomplete="off" />
+              </label>
+              <button class="chip-toggle" id="map-unlinked" type="button" aria-pressed="false">
+                Tanpa uplink <span class="chip-toggle__count" id="map-unlinked-count">0</span>
+              </button>
+              <button class="btn btn--ghost btn--compact" id="map-filter-reset" type="button" hidden>Hapus filter</button>
             </div>
+
             <p class="map-truncation" id="map-truncation" hidden role="status"></p>
-            <div class="map-scroll">
+            <div class="map-state" id="map-state" hidden>
+              <p class="map-state__text" id="map-state-text" aria-live="polite"></p>
+              <button class="btn btn--ghost" id="map-state-action" type="button" hidden></button>
+            </div>
+            <p class="map-note" id="map-note" hidden></p>
+            <div class="map-scroll" id="map-scroll">
               <svg id="topology-svg" role="group" aria-label="Peta topologi jaringan" xmlns="http://www.w3.org/2000/svg"></svg>
             </div>
-            <div class="map-legend">
+
+            <div class="map-legend" id="map-legend">
               <span><span class="legend-dot legend-dot--ok"></span>Tersambung</span>
               <span><span class="legend-dot legend-dot--warn"></span>Degradasi</span>
               <span><span class="legend-dot legend-dot--down"></span>Terputus</span>
-              <span><span class="legend-line legend-line--fiber"></span>Link fiber (warna = status)</span>
-              <span class="map-legend__hint" id="map-empty-hint" hidden>Belum ada perangkat. Tambahkan lewat halaman Inventaris.</span>
+              <span><span class="legend-dot legend-dot--idle"></span>Tidak diketahui</span>
+              <span id="map-legend-fiber" hidden><span class="legend-line legend-line--fiber"></span>Link fiber (warna = status)</span>
+              <span id="map-legend-unlinked" hidden><span class="legend-line"></span>Relasi belum diatur</span>
             </div>
           </section>
 
-          <aside class="panel map-detail" aria-labelledby="map-detail-title" id="map-detail" hidden>
+          <aside class="panel map-detail" aria-label="Detail perangkat" id="map-detail">
             <div class="map-detail__body">
-              <h2 class="map-detail__name" id="map-detail-title">-</h2>
-              <p class="map-detail__type" id="map-detail-type">-</p>
-              <dl class="detail-list">
-                <div><dt>Alamat IP</dt><dd id="map-detail-ip">-</dd></div>
-                <div><dt>Status</dt><dd id="map-detail-status">-</dd></div>
-                <div><dt>Latensi</dt><dd id="map-detail-latency">-</dd></div>
-                <div><dt>Grup</dt><dd id="map-detail-group">-</dd></div>
-                <div><dt>Lokasi</dt><dd id="map-detail-location">-</dd></div>
-              </dl>
-              <div class="map-fiber" id="map-fiber" hidden>
-                <h3 class="detail-subhead">Link fiber</h3>
-                <ul class="fiber-link-list" id="map-fiber-list"></ul>
+              <div class="map-detail__empty" id="map-detail-empty">
+                <p class="map-detail__empty-title">Pilih perangkat pada peta</p>
+                <p class="map-detail__empty-text">Detail, uplink, dan link fiber muncul di sini.</p>
               </div>
-              <div class="map-detail__actions">
-                <a class="btn btn--primary" id="map-detail-link" href="inventory.html#hosts">Lihat detail</a>
+
+              <div id="map-detail-content" hidden>
+                <h2 class="map-detail__name" id="map-detail-title">-</h2>
+                <p class="map-detail__type" id="map-detail-type">-</p>
+                <dl class="detail-list">
+                  <div><dt>Alamat IP</dt><dd id="map-detail-ip">-</dd></div>
+                  <div><dt>Status</dt><dd id="map-detail-status">-</dd></div>
+                  <div><dt>Latensi</dt><dd id="map-detail-latency">-</dd></div>
+                  <div><dt>Grup</dt><dd id="map-detail-group">-</dd></div>
+                  <div><dt>Lokasi</dt><dd id="map-detail-location">-</dd></div>
+                  <div><dt>Uplink</dt><dd id="map-detail-uplink">-</dd></div>
+                </dl>
+
+                <div class="map-uplink" id="map-uplink-field" hidden>
+                  <label class="field" for="map-uplink">
+                    <span>Uplink (induk)</span>
+                    <select id="map-uplink"></select>
+                  </label>
+                  <p class="map-uplink__hint">Pilih perangkat induk, lalu simpan.</p>
+                  <div class="map-detail__actions">
+                    <button class="btn btn--primary" id="map-uplink-save" type="button" disabled>Simpan relasi</button>
+                  </div>
+                  <p class="map-uplink__status" id="map-uplink-status" aria-live="polite"></p>
+                </div>
+
+                <div class="map-fiber" id="map-fiber" hidden>
+                  <h3 class="detail-subhead">Link fiber</h3>
+                  <ul class="fiber-link-list" id="map-fiber-list"></ul>
+                </div>
+                <div class="map-detail__actions">
+                  <a class="btn btn--primary" id="map-detail-link" href="inventory.html#hosts">Lihat detail</a>
+                </div>
               </div>
             </div>
           </aside>
@@ -321,6 +373,6 @@
   <script src="assets/js/shell.js?v=1" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
   <script src="assets/js/device-form.js?v=5" defer></script>
-  <script src="assets/js/monitoring.js?v=6" defer></script>
+  <script src="assets/js/monitoring.js?v=9" defer></script>
 </body>
 </html>
