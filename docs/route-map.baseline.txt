@@ -21,6 +21,7 @@ GET /api/devices/<int:device_id>/metrics -> devices.api_device_metrics_series
 POST /api/devices/<int:device_id>/poll -> devices.api_device_poll
 GET /api/devices/<int:device_id>/snapshot -> devices.api_device_snapshot
 PUT /api/devices/<int:device_id>/thresholds -> devices.api_device_thresholds
+PATCH /api/devices/<int:device_id>/uplink -> devices.api_update_device_uplink
 POST /api/devices/test -> devices.api_test_device
 POST /api/discovery/bulk-add -> discovery.api_bulk_add
 POST /api/discovery/scan -> discovery.api_start_scan
@@ -112,6 +113,7 @@ PUT /api/optical/profiles/<int:profile_id> -> fiber.api_update_optical_profile
 GET /api/optical/settings -> fiber.api_get_optical_settings
 PUT /api/optical/settings -> fiber.api_update_optical_settings
 GET /api/optical/summary -> fiber.api_optical_summary
+GET /api/poller/status -> devices.api_poller_status
 GET /api/problems -> problems.api_list_problems
 POST /api/problems/<int:problem_id>/ack -> problems.api_ack_problem
 GET /api/profiles -> devices.api_list_profiles
@@ -151,4 +153,4 @@ POST /api/users/me/password -> auth.api_change_own_password
 GET /assets/<path:filename> -> serve_assets
 GET /healthz -> healthz
 GET /metrics -> metrics.metrics_endpoint
-# total: 153
+# total: 155

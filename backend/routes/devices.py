@@ -62,6 +62,31 @@ def _rate_limited():
 # ---------------------------------------------------------
 
 
+def _validate_uplink(parent_id, device_id=None):
+    """Validasi induk uplink: ada, bukan diri sendiri, dan tidak membentuk siklus."""
+    if parent_id is None:
+        return None
+    if device_id is not None and parent_id == device_id:
+        return "Perangkat tidak boleh menjadi uplink dirinya sendiri."
+    parent = db.get_device(parent_id)
+    if parent is None:
+        return "Perangkat uplink tidak ditemukan."
+    # Cegah siklus: uplink tidak boleh berada di bawah dirinya. Pakai
+    # himpunan node yang sudah dikunjungi agar siklus panjang (>50 tingkat)
+    # tetap terdeteksi tanpa batas kedalaman arbitrer.
+    cursor_id = parent_id
+    visited = set()
+    while cursor_id is not None:
+        if cursor_id in visited:
+            return "Uplink ini membuat siklus rantai uplink."
+        if device_id is not None and cursor_id == device_id:
+            return "Uplink ini membuat siklus rantai uplink."
+        visited.add(cursor_id)
+        ancestor = db.get_device(cursor_id)
+        cursor_id = (ancestor or {}).get("parent_id")
+    return None
+
+
 def _validate_device(data, existing_id=None):
     """Validasi & normalisasi payload perangkat.
 
@@ -104,25 +129,9 @@ def _validate_device(data, existing_id=None):
     parent_id, error = _parse_optional_id(data.get("parent_id"), "Uplink")
     if error:
         return {}, error
-    if parent_id is not None:
-        if existing_id and parent_id == existing_id:
-            return {}, "Perangkat tidak boleh menjadi uplink dirinya sendiri."
-        parent = db.get_device(parent_id)
-        if parent is None:
-            return {}, "Perangkat uplink tidak ditemukan."
-        # Cegah siklus: uplink tidak boleh berada di bawah dirinya. Pakai
-        # himpunan node yang sudah dikunjungi agar siklus panjang (>50 tingkat)
-        # tetap terdeteksi tanpa batas kedalaman arbitrer.
-        cursor_id = parent_id
-        visited = set()
-        while cursor_id is not None:
-            if cursor_id in visited:
-                return {}, "Uplink ini membuat siklus rantai uplink."
-            visited.add(cursor_id)
-            ancestor = db.get_device(cursor_id)
-            cursor_id = (ancestor or {}).get("parent_id")
-            if existing_id and cursor_id == existing_id:
-                return {}, "Uplink ini membuat siklus rantai uplink."
+    error = _validate_uplink(parent_id, existing_id)
+    if error:
+        return {}, error
 
     settings = db.get_settings()
     default_interval = settings.get("default_poll_interval", "60")
@@ -314,6 +323,35 @@ def api_update_device(device_id):
     poller.schedule_device({"id": device_id, **clean})
     poller.schedule_immediate_check(device_id)
     audit("device.update", f"device:{device_id}", f"Mengubah perangkat {clean['name']} ({clean['ip']})")
+    return jsonify({"device": db.get_device(device_id)})
+
+
+@bp.patch("/api/devices/<int:device_id>/uplink")
+@roles("admin", "operator")
+def api_update_device_uplink(device_id):
+    device = db.get_device(device_id)
+    if device is None:
+        return jsonify({"error": "Perangkat tidak ditemukan."}), 404
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "parent_id" not in data:
+        return jsonify({"error": "Uplink wajib diisi."}), 400
+    parent_id, error = _parse_optional_id(data.get("parent_id"), "Uplink")
+    if error:
+        return jsonify({"error": error}), 400
+    error = _validate_uplink(parent_id, device_id)
+    if error:
+        return jsonify({"error": error}), 400
+    if parent_id == device.get("parent_id"):
+        return jsonify({"device": device})
+    parent_name = None
+    if parent_id is not None:
+        parent_name = db.get_device(parent_id)["name"]
+    db.update_device_uplink(device_id, parent_id)
+    audit(
+        "device.uplink",
+        f"device:{device_id}",
+        f"Mengubah uplink {device['name']} menjadi {parent_name or 'tanpa uplink'}",
+    )
     return jsonify({"device": db.get_device(device_id)})
 
 
@@ -750,6 +788,7 @@ def api_topology():
             "location": r["location"],
             "latency_ms": r["latency_ms"],
             "parent_id": r["parent_id"],
+            "parent_name": r["parent_name"],
             "group_id": r["group_id"],
             "group_name": r["group_name"],
         }

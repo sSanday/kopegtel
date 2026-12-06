@@ -382,6 +382,15 @@ def update_device(device_id, data):
         )
     return True
 
+def update_device_uplink(device_id, parent_id):
+    """Simpan hanya relasi uplink, tanpa menyentuh kredensial atau field lain."""
+    with transaction() as conn:
+        cursor = conn.execute(
+            "UPDATE devices SET parent_id = ?, updated_at = ? WHERE id = ?",
+            (parent_id, _now(), device_id),
+        )
+        return cursor.rowcount > 0
+
 def delete_device(device_id):
     with transaction() as conn:
         # Perangkat yang dihapus menjadi referensi ujung B → simpan namanya sebagai label teks.
@@ -801,8 +810,10 @@ def topology_rows():
         rows = get_conn().execute(
             """
             SELECT d.id, d.name, d.ip, d.type, d.status, d.location, d.latency_ms,
-                   d.parent_id, d.group_id, g.name AS group_name
-            FROM devices d LEFT JOIN host_groups g ON g.id = d.group_id
+                   d.parent_id, p.name AS parent_name, d.group_id, g.name AS group_name
+            FROM devices d
+            LEFT JOIN devices p ON p.id = d.parent_id
+            LEFT JOIN host_groups g ON g.id = d.group_id
             ORDER BY d.name COLLATE NOCASE
             """
         ).fetchall()
