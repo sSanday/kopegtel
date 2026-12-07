@@ -20,7 +20,7 @@
     events:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H7l-3 3V4Z" /><path d="M8 8h8" /><path d="M8 11h5" /></svg>',
     traffic:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4" /><path d="M7 12c1.8-4.4 3.6-4.4 5.4 0s3.6 4.4 5.4 0 3.4-4.1 4.6-1.6" /><path d="M3 18h4" /><path d="M15 6h6" /></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13" /><path d="m13 4 3 3-3 3" /><path d="M21 17H8" /><path d="m11 14-3 3 3 3" /></svg>',
     reports:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M8 18v-3" /><path d="M12 18v-6" /><path d="M16 18v-4" /></svg>',
     dataCollection:
@@ -47,9 +47,27 @@
     '<svg class="nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>';
 
   // Konfigurasi menu bersama. `roles` = siapa yang melihat item.
+  // `section` menandai awal kelompok; labelnya hanya dirender bila ada
+  // item kelompok itu yang lolos filter peran.
   const MENU = [
-    { label: "Dasbor", href: "dashboard.html", icon: "dashboard", roles: ["admin", "operator", "viewer"] },
+    { section: "Ringkasan", label: "Dasbor", href: "dashboard.html", icon: "dashboard", roles: ["admin", "operator", "viewer"] },
     {
+      label: "Laporan",
+      icon: "reports",
+      id: "reports",
+      roles: ["admin", "operator", "viewer"],
+      children: [
+        { label: "Informasi sistem", href: "reports.html#system-information" },
+        { label: "Laporan ketersediaan", href: "reports.html#availability-report" },
+        { label: "Masalah teratas", href: "reports.html#top-problems" },
+        { label: "Laporan redaman", href: "reports.html#fiber-attenuation" },
+        { label: "Armada MikroTik", href: "reports.html#mikrotik-fleet" },
+        { label: "Log audit", href: "reports.html#audit-log", roles: ["admin"] },
+        { label: "Log aksi", href: "reports.html#action-log" },
+      ],
+    },
+    {
+      section: "Jaringan",
       label: "Pemantauan",
       icon: "monitoring",
       id: "monitoring",
@@ -109,6 +127,7 @@
       ],
     },
     {
+      section: "Operasi",
       label: "Kejadian",
       icon: "events",
       id: "events",
@@ -128,21 +147,6 @@
       children: [
         { label: "Ringkasan", href: "inventory.html#overview" },
         { label: "Daftar Host", href: "inventory.html#hosts" },
-      ],
-    },
-    {
-      label: "Laporan",
-      icon: "reports",
-      id: "reports",
-      roles: ["admin", "operator", "viewer"],
-      children: [
-        { label: "Informasi sistem", href: "reports.html#system-information" },
-        { label: "Laporan ketersediaan", href: "reports.html#availability-report" },
-        { label: "Masalah teratas", href: "reports.html#top-problems" },
-        { label: "Laporan redaman", href: "reports.html#fiber-attenuation" },
-        { label: "Armada MikroTik", href: "reports.html#mikrotik-fleet" },
-        { label: "Log audit", href: "reports.html#audit-log", roles: ["admin"] },
-        { label: "Log aksi", href: "reports.html#action-log" },
       ],
     },
     {
@@ -171,6 +175,7 @@
       ],
     },
     {
+      section: "Sistem",
       label: "Pengguna",
       icon: "users",
       id: "users",
@@ -221,26 +226,45 @@
     const pageName = (window.location.pathname.split("/").pop() || "dashboard.html").toLowerCase();
     const hash = window.location.hash || "";
 
-    const parts = [LOCKUP, '<nav class="nav" aria-label="Navigasi utama"><p class="nav__label">Menu</p>'];
+    const parts = [LOCKUP, '<nav class="nav" aria-label="Navigasi utama">'];
+    let sectionName = "";
+    let sectionItems = [];
+
+    // Tutup kelompok sebelumnya. Label kelompok hanya muncul bila ada item
+    // yang lolos filter peran, jadi tidak pernah ada judul kosong.
+    function flushSection() {
+      if (!sectionItems.length) return;
+      const slug = sectionName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      parts.push(
+        `<div class="nav__section" role="group" aria-labelledby="nav-section-${slug}">` +
+          `<p class="nav__label" id="nav-section-${slug}">${escapeHtml(sectionName)}</p>` +
+          sectionItems.join("") +
+        "</div>"
+      );
+      sectionItems = [];
+    }
 
     for (const item of MENU) {
+      if (item.section) {
+        flushSection();
+        sectionName = item.section;
+      }
+      if (!item.roles.includes(role)) continue;
       if (item.href) {
-        if (!item.roles.includes(role)) continue;
         const isActive = item.href === pageName;
-        parts.push(
+        sectionItems.push(
           `<a class="nav__link${isActive ? " is-active" : ""}" href="${escapeHtml(item.href)}"${isActive ? ' aria-current="page"' : ""}>` +
             ICONS[item.icon] + `<span class="nav__toggle-label">${escapeHtml(item.label)}</span></a>`
         );
         continue;
       }
-      if (!item.roles.includes(role)) continue;
       const children = (item.children || []).map((child, i) => childHtml(child, role, i, pageName, hash)).join("");
       if (!children) continue;
       const groupCurrent = (item.children || []).some((child) => child.href.split("#")[0] === pageName);
       const badge = item.id === "monitoring" ? '<span class="nav__badge" data-problems-badge-group hidden>0</span>' : "";
       // Hanya grup halaman aktif yang mulai terbuka; lainnya tertutup (klik chevron untuk membuka).
       const isOpen = groupCurrent;
-      parts.push(
+      sectionItems.push(
         `<div class="nav__group${groupCurrent ? " is-current" : ""}${isOpen ? " is-open" : ""}" data-nav-group>` +
           `<button class="nav__link nav__toggle" type="button" data-nav-toggle aria-expanded="${isOpen}"${groupCurrent ? ' aria-current="true"' : ""} aria-controls="nav-${escapeHtml(item.id)}">` +
             ICONS[item.icon] +
@@ -251,6 +275,7 @@
       );
     }
 
+    flushSection();
     parts.push("</nav>");
     parts.push(
       '<div class="sidebar__foot"><div class="user">' +
