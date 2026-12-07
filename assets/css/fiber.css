@@ -1,0 +1,68 @@
+/* Gaya khusus halaman fiber: chip prediksi, empty state, dan garis proyeksi. */
+@layer components {
+  .link-predictions {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+  }
+
+  .link-prediction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 0.55rem;
+  }
+
+  .link-prediction .metric-chip {
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .link-prediction__detail {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .link-prediction__note,
+  .link-prediction-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .link-prediction-empty {
+    padding: 0.55rem 0.7rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    line-height: 1.5;
+  }
+
+  .chart__line--proj {
+    stroke-dasharray: 5 4;
+    stroke-width: 1.6;
+    opacity: 0.95;
+  }
+
+  .chart__proj-dot {
+    fill: var(--accent);
+    stroke: var(--bg);
+    stroke-width: 1.5;
+  }
+
+  .chart__proj-dot--tx {
+    fill: var(--accent-2);
+  }
+
+  .chart__proj-label {
+    fill: var(--ink);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-linejoin: round;
+    stroke-width: 3px;
+  }
+}

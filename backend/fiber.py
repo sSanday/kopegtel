@@ -174,7 +174,8 @@ def public_eval(result):
     return {
         key: result.get(key)
         for key in (
-            "status", "attenuation_ab_db", "attenuation_ba_db", "asymmetry_db",
+            "status", "rx_a_dbm", "rx_b_dbm",
+            "attenuation_ab_db", "attenuation_ba_db", "asymmetry_db",
             "budget_ab_db", "budget_ba_db", "deviation_ab_db", "deviation_ba_db",
             "margin_a_db", "margin_b_db", "los_a", "los_b", "issues", "steps",
             "wavelength_ab_nm", "wavelength_ba_nm", "signals",

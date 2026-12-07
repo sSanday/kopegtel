@@ -7,6 +7,13 @@
   const fmt = window.NMSFormat;
   const escapeHtml = fmt.escapeHtml;
   const apiFetch = window.apiFetch;
+  const projectionApi = window.NMSFiberProjection || {};
+  const buildProjection = typeof projectionApi.buildProjection === "function"
+    ? projectionApi.buildProjection
+    : () => null;
+  const etaDays = typeof projectionApi.etaDays === "function"
+    ? projectionApi.etaDays
+    : (days) => (days == null ? null : String(Math.round(Number(days))));
 
   /* ---------- util ---------- */
 
@@ -66,7 +73,7 @@
     window.NMSUi.toast(message);
   }
 
-  /** Grafik garis SVG (pendekatan yang sama dengan halaman detail perangkat). */
+  /** Grafik garis SVG; mendukung sumbu waktu, garis proyeksi, dan label titik akhir. */
   function renderLineChart(svgEl, lines, opts) {
     const W = 640, H = 190, PAD = 18;
     const titleText = (svgEl.querySelector("title") || {}).textContent || "Grafik";
@@ -75,13 +82,23 @@
     const n = lines.reduce((acc, line) => Math.max(acc, line.values.length), 0);
     if (n < 2 || allValues.length < 2) {
       svgEl.innerHTML =
-        `<title>${escapeHtml(titleText)}</title><text class="chart__empty" x="${W / 2}" y="${H / 2}" text-anchor="middle">Belum cukup data untuk grafik.</text>`;
+        `<title>${escapeHtml(titleText)}</title><text class="chart__empty" x="${W / 2}" y="${H / 2}" text-anchor="middle">${escapeHtml((opts && opts.emptyText) || "Belum cukup data untuk grafik.")}</text>`;
       return null;
     }
+    const hasTimeAxis = lines.some((line) => Array.isArray(line.x));
+    const xValues = lines
+      .flatMap((line) => {
+        if (hasTimeAxis) return Array.isArray(line.x) ? line.x : [];
+        return line.values.map((_, index) => index);
+      })
+      .filter((value) => Number.isFinite(value));
+    let xMin = hasTimeAxis ? Math.min(...xValues) : 0;
+    let xMax = hasTimeAxis ? Math.max(...xValues) : n - 1;
+    if (xMax - xMin < 1e-9) xMax = xMin + 1;
     const min = opts && opts.min != null ? opts.min : Math.min(...allValues);
     let max = opts && opts.max != null ? opts.max : Math.max(...allValues);
     if (max - min < 1e-9) max = min + 1;
-    const xAt = (index) => PAD + ((W - 2 * PAD) * index) / (n - 1);
+    const xAt = (value) => PAD + ((W - 2 * PAD) * (value - xMin)) / (xMax - xMin);
     const yAt = (value) => PAD + (H - 2 * PAD) * (1 - (value - min) / (max - min));
 
     const parts = [`<title>${escapeHtml(titleText)}</title>`];
@@ -100,15 +117,29 @@
       const coords = [];
       line.values.forEach((value, index) => {
         if (value == null) return;
-        coords.push([xAt(index), yAt(value)]);
+        const x = hasTimeAxis ? (line.x ? line.x[index] : NaN) : index;
+        if (!Number.isFinite(x)) return;
+        coords.push([xAt(x), yAt(value)]);
       });
       if (coords.length < 2) return;
       const pointString = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
       if (lineIndex === 0 && !(opts && opts.noArea)) {
-        parts.push(`<polygon class="chart__area" points="${PAD},${(H - PAD).toFixed(1)} ${pointString} ${(W - PAD).toFixed(1)},${(H - PAD).toFixed(1)}" />`);
+        const firstX = coords[0][0].toFixed(1);
+        const lastX = coords[coords.length - 1][0].toFixed(1);
+        parts.push(`<polygon class="chart__area" points="${firstX},${(H - PAD).toFixed(1)} ${pointString} ${lastX},${(H - PAD).toFixed(1)}" />`);
       }
-      const lineClass = lineIndex === 0 ? "chart__line" : "chart__line chart__line--tx";
+      const lineClass = line.cls || (lineIndex === 0 ? "chart__line" : "chart__line chart__line--tx");
       parts.push(`<polyline class="${lineClass}" points="${pointString}" />`);
+      const [lastX, lastY] = coords[coords.length - 1];
+      if (line.marker) {
+        parts.push(`<circle class="chart__proj-dot${line.tx ? " chart__proj-dot--tx" : ""}" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3" />`);
+      }
+      if (line.label) {
+        const anchor = lastX > W - 150 ? "end" : "start";
+        const dx = anchor === "end" ? -7 : 7;
+        const dy = line.labelDy == null ? -7 : line.labelDy;
+        parts.push(`<text class="chart__proj-label" x="${(lastX + dx).toFixed(1)}" y="${(lastY + dy).toFixed(1)}" text-anchor="${anchor}">${escapeHtml(line.label)}</text>`);
+      }
     });
     svgEl.innerHTML = parts.join("");
     return { min, max };
@@ -223,6 +254,38 @@
 
   /* ---------- Ringkasan ---------- */
 
+  function renderPredictionPanel(summary) {
+    try {
+      const predictRows = summary.at_risk_links || [];
+      const predictTbody = document.getElementById("fib-predict-rows");
+      const predictCount = document.getElementById("fib-predict-count");
+      if (predictRows.length === 0) {
+        predictTbody.innerHTML = emptyRow(6, summary.links_total
+          ? "Belum ada link dengan prediksi degradasi (butuh >=24 jam data per jam)."
+          : "Belum ada link fiber terdaftar.");
+        predictCount.textContent = summary.links_total ? "0 link berisiko" : "Belum ada link";
+        return;
+      }
+      const total = summary.links_at_risk ?? predictRows.length;
+      predictCount.textContent = `${total} link berisiko`;
+      predictTbody.innerHTML = predictRows
+        .map((row) => {
+          const targetLabel = row.target === "crit" ? "kritis" : "waspada";
+          return (
+            `<tr><td><a class="linklike" href="#links/${row.link_id}">${escapeHtml(row.name)}</a></td>` +
+            `<td>${escapeHtml(row.device_name)} · ${escapeHtml(row.port || "—")}</td>` +
+            `<td class="mono">${fmtDbm(row.rx_dbm)}</td>` +
+            `<td class="mono">${fmtDbm(row.threshold_dbm)}</td>` +
+            `<td class="mono">${row.slope_db_per_week == null ? "-" : Number(row.slope_db_per_week).toFixed(2)}</td>` +
+            `<td class="mono">${Math.round(row.days)} hari (${targetLabel})</td></tr>`
+          );
+        })
+        .join("");
+    } catch (e) {
+      /* panel prediksi bersifat pelengkap */
+    }
+  }
+
   async function loadRingkasan() {
     try {
       const summary = await apiFetch("/api/optical/summary");
@@ -236,6 +299,8 @@
       document.getElementById("fib-avg-rx").textContent = summary.avg_rx_dbm == null ? "-" : fmtDbm(summary.avg_rx_dbm);
       document.getElementById("fib-max-att").textContent =
         summary.max_attenuation_db == null ? "-" : fmtDb(summary.max_attenuation_db);
+
+      renderPredictionPanel(summary);
 
       const rows = summary.problem_links || [];
       const tbody = document.getElementById("fib-problem-rows");
@@ -261,36 +326,6 @@
           );
         })
         .join("");
-
-      // Prediksi degradasi (link berisiko)
-      try {
-        const predictRows = summary.at_risk_links || [];
-        const predictTbody = document.getElementById("fib-predict-rows");
-        const predictCount = document.getElementById("fib-predict-count");
-        if (predictRows.length === 0) {
-          predictTbody.innerHTML = emptyRow(6, summary.links_total
-            ? "Belum ada link dengan prediksi degradasi (butuh >=24 jam data per jam)."
-            : "Belum ada link fiber terdaftar.");
-          predictCount.textContent = summary.links_total ? "0 link berisiko" : "Belum ada link";
-        } else {
-          predictCount.textContent = `${predictRows.length} link berisiko`;
-          predictTbody.innerHTML = predictRows
-            .map((row) => {
-              const targetLabel = row.target === "crit" ? "kritis" : "waspada";
-              return (
-                `<tr><td><a class="linklike" href="#links/${row.link_id}">${escapeHtml(row.name)}</a></td>` +
-                `<td>${escapeHtml(row.device_name)} · ${escapeHtml(row.port || "—")}</td>` +
-                `<td class="mono">${fmtDbm(row.rx_dbm)}</td>` +
-                `<td class="mono">${fmtDbm(row.threshold_dbm)}</td>` +
-                `<td class="mono">${row.slope_db_per_week == null ? "-" : Number(row.slope_db_per_week).toFixed(2)}</td>` +
-                `<td class="mono">${Math.round(row.days)} hari (${targetLabel})</td></tr>`
-              );
-            })
-            .join("");
-        }
-      } catch (e) {
-        /* panel prediksi bersifat pelengkap */
-      }
     } catch (error) {
       showError(document.getElementById("fib-problem-count"), error.message || "Gagal memuat ringkasan fiber.");
     }
@@ -414,6 +449,7 @@
   const linkDetail = document.getElementById("link-detail");
   const linkDetailSub = document.getElementById("link-detail-sub");
   const linkVerdict = document.getElementById("link-verdict");
+  const linkPredictions = document.getElementById("link-predictions");
   const linkSteps = document.getElementById("link-steps");
   const linkBaseline = document.getElementById("link-baseline");
   const linkChartSummary = document.getElementById("link-chart-summary");
@@ -568,9 +604,49 @@
     }
   }
 
+  function renderLinkPredictions(evaluation) {
+    const preds = (evaluation && evaluation.predictions) || {};
+    const entries = [];
+    for (const side of ["a", "b"]) {
+      const pred = preds[side];
+      const eta = pred ? etaDays(pred.days) : null;
+      if (!pred || eta == null) continue;
+      const targetLabel = pred.target === "crit" ? "kritis" : "waspada";
+      const chipClass = pred.target === "crit" ? "metric-chip chip--down" : "metric-chip chip--warn";
+      const rx = evaluation[`rx_${side}_dbm`];
+      const slope = pred.slope_db_per_week;
+      const detail = [
+        `Ambang ${fmtDbm(pred.threshold_dbm)}`,
+        rx == null ? null : `Rx kini ${fmtDbm(rx)}`,
+        slope == null ? null : `tren ${Number(slope).toFixed(2)} dB/minggu`,
+      ].filter(Boolean).join(" · ");
+      entries.push(
+        `<div class="link-prediction">` +
+          `<span class="${chipClass}">Prediksi ujung ${side.toUpperCase()}: ~${escapeHtml(eta)} hari ke ambang ${targetLabel}</span>` +
+          `<span class="link-prediction__detail">${escapeHtml(detail)}</span>` +
+        `</div>`
+      );
+    }
+    if (entries.length === 0) {
+      linkPredictions.innerHTML =
+        `<p class="link-prediction-empty">Belum ada proyeksi degradasi. Butuh profil optik dengan ambang Rx dan minimal 24 jam data per jam dengan tren Rx menurun.</p>`;
+      return;
+    }
+    linkPredictions.innerHTML =
+      entries.join("") +
+      `<p class="link-prediction__note">Estimasi linier dari tren 14 hari; bukan jaminan.</p>`;
+  }
+
   async function openLinkDetail(linkId) {
     currentLinkId = linkId;
     window.NMSUi.openSheet(linkDetail);
+    const chartEl = document.getElementById("link-chart");
+    linkVerdict.innerHTML = '<span class="muted">Memuat detail link...</span>';
+    linkPredictions.innerHTML = "";
+    linkSteps.innerHTML = "";
+    chartEl.innerHTML = "";
+    linkChartSummary.textContent = "Memuat riwayat...";
+    linkBaseline.textContent = "-";
     try {
       const data = await apiFetch(`/api/fiber-links/${linkId}?range=${encodeURIComponent(currentLinkRange)}`);
       const link = data.link;
@@ -590,16 +666,8 @@
         `Asimetri <b>${escapeHtml(fmtDb(metrics.asymmetry_db))}</b> · ` +
         `Deviasi <b>${deviationWorst == null ? "-" : escapeHtml(fmtDb(deviationWorst))}</b> · ` +
         `Margin min <b>${marginMin == null ? "-" : escapeHtml(fmtDb(marginMin))}</b>`;
-       const preds = evaluation.predictions || {};
-       const predChips = ["a", "b"].map((side) => {
-         const p = preds[side];
-         if (!p) return "";
-         const label = p.target === "crit" ? "kritis" : "waspada";
-         return `<span class="chip chip--warn">Prediksi ujung ${side.toUpperCase()}: ~${Math.round(p.days)} hari ke ambang ${label} (${fmtDbm(p.threshold_dbm)})</span>`;
-       }).filter(Boolean).join(" ");
-       if (predChips) {
-         linkVerdict.innerHTML += `<br>${predChips}<br><span class="muted" style="font-size:.85em">estimasi linier dari tren 14 hari; bukan jaminan</span>`;
-       }
+
+      renderLinkPredictions(evaluation);
 
       linkSteps.innerHTML = (evaluation.steps || [])
         .map((step) => {
@@ -614,11 +682,53 @@
         .join("");
 
       const history = data.history || [];
+      const preds = evaluation.predictions || {};
+      const historyX = history.map((row) => Date.parse(row.hour_ts));
       const ab = history.map((row) => row.attenuation_ab_db ?? null);
       const ba = history.map((row) => row.attenuation_ba_db ?? null);
-      renderLineChart(document.getElementById("link-chart"), [{ values: ab }, { values: ba }], { noArea: true });
-      linkChartSummary.textContent =
-        `${history.length} titik per jam · ` + chartSummary(ab.filter((v) => v != null), (v) => fmtDb(v));
+      const lines = [
+        { values: ab, x: historyX, cls: "chart__line" },
+        { values: ba, x: historyX, cls: "chart__line chart__line--tx" },
+      ];
+      const projectionLabels = [];
+      const pointsFor = (key) => history
+        .map((row, index) => ({ x: historyX[index], y: row[key] }))
+        .filter((point) => Number.isFinite(point.x) && point.y != null);
+      function addProjection(side, points, cls, tx, labelDy) {
+        const pred = preds[side];
+        if (!pred) return;
+        const projection = buildProjection(points, pred);
+        const eta = etaDays(pred.days);
+        if (!projection || eta == null) return;
+        const targetLabel = pred.target === "crit" ? "kritis" : "waspada";
+        const label = `ujung ${side.toUpperCase()} ~${eta} hari ke ${targetLabel}`;
+        lines.push({
+          values: projection.y,
+          x: projection.x,
+          cls,
+          marker: true,
+          tx,
+          label,
+          labelDy,
+        });
+        projectionLabels.push(label);
+      }
+      addProjection("b", pointsFor("attenuation_ab_db"), "chart__line chart__line--proj", false, -7);
+      addProjection("a", pointsFor("attenuation_ba_db"), "chart__line chart__line--tx chart__line--proj", true, 15);
+
+      chartEl.setAttribute(
+        "aria-label",
+        "Grafik riwayat redaman link fiber" +
+          (projectionLabels.length ? ` dengan garis putus-putus proyeksi ${projectionLabels.join(" dan ")}` : "")
+      );
+      renderLineChart(chartEl, lines, {
+        noArea: true,
+        emptyText: "Riwayat per jam belum cukup untuk menggambar grafik dan garis proyeksi.",
+      });
+      const summary = `${history.length} titik per jam · ` + chartSummary(ab.filter((v) => v != null), (v) => fmtDb(v));
+      linkChartSummary.textContent = projectionLabels.length
+        ? `${summary} · Proyeksi: ${projectionLabels.join(" · ")}.`
+        : summary;
 
       const baselineA = data.baseline_rx_a_dbm;
       const baselineB = data.baseline_rx_b_dbm;
@@ -629,6 +739,11 @@
         `Tren (regresi 14 hari): A ${trendA == null ? "-" : `${trendA.toFixed(2)} dB/minggu`} · B ${trendB == null ? "-" : `${trendB.toFixed(2)} dB/minggu`}. Memburuk ≥ 0,5 dB/minggu memicu masalah fiber_trend.`;
     } catch (error) {
       showError(linkVerdict, error.message || "Gagal memuat detail link.");
+      linkPredictions.innerHTML = "";
+      linkSteps.innerHTML = "";
+      chartEl.innerHTML = "";
+      linkChartSummary.textContent = "Grafik tidak dimuat.";
+      linkBaseline.textContent = "-";
     }
   }
 

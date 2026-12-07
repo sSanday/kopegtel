@@ -263,6 +263,8 @@ def test_fiber_link_detail_exposes_predictions_for_both_sides(client, fresh_db):
     assert response.status_code == 200, response.get_json()
     evaluation = response.get_json()["evaluation"]
     assert set(evaluation["predictions"]) == {"a", "b"}
+    assert evaluation["rx_a_dbm"] is not None
+    assert evaluation["rx_b_dbm"] is not None
 
     for side in ("a", "b"):
         pred = evaluation["predictions"][side]
