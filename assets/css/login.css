@@ -170,7 +170,7 @@ select:disabled,
 }
 
 .lockup__sub {
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -185,7 +185,7 @@ select:disabled,
   align-items: center;
   gap: 0.6rem;
   margin: 0 0 1.1rem;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -353,7 +353,7 @@ select:disabled,
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;

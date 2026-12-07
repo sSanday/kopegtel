@@ -185,8 +185,8 @@ body.sheet-open {
 }
 
 .lockup__sub {
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -199,7 +199,7 @@ body.sheet-open {
 
 .nav__label {
   margin: 0 0 0.35rem 0.75rem;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -280,7 +280,7 @@ body.sheet-open {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
@@ -1168,7 +1168,7 @@ td strong {
   gap: 0.35rem;
   padding: 0.24rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1359,7 +1359,7 @@ td strong {
   align-items: center;
   padding: 0.18rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1486,7 +1486,7 @@ td strong {
 .map-node__meta {
   fill: var(--muted);
   font-family: var(--font);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .map-legend {
@@ -1659,7 +1659,7 @@ td strong {
 .sla-note__label {
   margin: 0;
   color: var(--muted);
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2301,7 +2301,7 @@ td strong {
 .metric-card__label {
   margin: 0;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2373,7 +2373,7 @@ td strong {
   flex: 0 0 auto;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -2519,7 +2519,7 @@ td strong {
 .chart-summary {
   margin: 0;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3182,7 +3182,7 @@ td strong {
   background: var(--surface-2);
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   white-space: nowrap;
 }
 
@@ -3551,7 +3551,7 @@ td strong {
 
 .def-list dt {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -4358,7 +4358,7 @@ td strong {
 .flow-chart__label {
   fill: var(--muted);
   font-family: var(--font);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .flow-head-actions {
@@ -4432,7 +4432,7 @@ td strong {
 .flow-bar__rank {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
