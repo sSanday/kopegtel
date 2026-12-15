@@ -542,3 +542,44 @@ def test_build_coverage_weekday_with_only_night_checks_is_missing(tmp_path):
     assert cov["days_with_data"] == 2
     assert cov["days_with_office_data"] == 1
     assert cov["days_without_data"] == 1  # Senin hanya punya cek malam
+
+
+def _seed_alert_latency(conn):
+    _seed_empty(conn)
+    conn.executescript(
+        """
+        INSERT INTO devices VALUES (1,'Mikrotik','192.168.30.1',60);
+        INSERT INTO fiber_links VALUES (1,'Link A');
+        INSERT INTO problems VALUES
+          (1,1,'device_down','high','mati','open','2026-11-24T02:00:00Z',NULL,NULL,NULL,NULL),
+          (2,1,'fiber_rx_low','warning','rx turun','open','2026-11-24T03:00:00Z',NULL,NULL,NULL,1);
+        INSERT INTO notification_channels VALUES (3,'kopegtell','telegram');
+        INSERT INTO action_log VALUES
+          (1,'2026-11-24T02:00:30Z',1,3,1,1,'sent','ok'),
+          (2,'2026-11-24T02:01:00Z',1,3,1,1,'sent','retry'),
+          (3,'2026-11-24T03:00:10Z',2,3,1,NULL,'failed','Uji kirim: timeout');
+        """
+    )
+    conn.commit()
+
+
+def test_build_incidents_alert_latency_uses_first_production_alert(tmp_path):
+    conn = pilot_report.connect_ro(_make_db(tmp_path, _seed_alert_latency))
+    data = pilot_report.build_incidents(conn, "2026-11-23T17:00:00Z", "2026-11-25T17:00:00Z")
+    down = next(item for item in data["items"] if item["id"] == 1)
+    fiber = next(item for item in data["items"] if item["id"] == 2)
+    assert down["alert_latency_sec"] == 30.0
+    assert fiber["alert_latency_sec"] is None
+    assert data["summary"]["alert_latency_median_sec"] == 30.0
+    assert data["summary"]["alert_latency_samples"] == 1
+
+
+def test_alert_latency_render_and_csv_include_column(tmp_path):
+    conn = pilot_report.connect_ro(_make_db(tmp_path, _seed_alert_latency))
+    report = pilot_report.build_report(conn, "2026-11-23T17:00:00Z", "2026-11-25T17:00:00Z")
+    text = pilot_report.render_markdown(report)
+    assert "Latensi alert" in text
+    pilot_report.write_csvs(report, tmp_path / "out")
+    header = (tmp_path / "out" / "insiden.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "alert_latency_sec" in header
+    assert "30.0" in (tmp_path / "out" / "insiden.csv").read_text(encoding="utf-8")

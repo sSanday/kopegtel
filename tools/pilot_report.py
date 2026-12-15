@@ -353,8 +353,23 @@ def _mttd_seconds(conn, device_id, started):
     return max(0.0, (started - first_bad).total_seconds())
 
 
+def _first_production_alert_times(conn):
+    """Waktu alarm produksi pertama per problem; uji kanal diabaikan."""
+    try:
+        rows = conn.execute(
+            "SELECT problem_id, MIN(ts) AS ts FROM action_log"
+            " WHERE problem_id IS NOT NULL"
+            " AND COALESCE(detail, '') NOT LIKE 'Uji kirim:%'"
+            " GROUP BY problem_id"
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {}
+    return {row["problem_id"]: row["ts"] for row in rows if row["ts"]}
+
+
 def build_incidents(conn, since_utc, until_utc, tz=DEFAULT_TZ):
-    """Ambil masalah yang beririsan dengan periode, plus MTTD/MTTR."""
+    """Ambil masalah yang beririsan dengan periode, plus MTTD, latensi alert, MTTR."""
+    alert_times = _first_production_alert_times(conn)
     rows = conn.execute(
         "SELECT p.*, d.name AS device_name, d.ip AS device_ip, fl.name AS link_name"
         " FROM problems p"
@@ -378,6 +393,13 @@ def build_incidents(conn, since_utc, until_utc, tz=DEFAULT_TZ):
         if row["kind"] in ("device_down", "high_latency") and row["device_id"] and started:
             mttd_sec = _mttd_seconds(conn, row["device_id"], started)
 
+        alert_latency_sec = None
+        alert_ts = alert_times.get(row["id"])
+        if started and alert_ts:
+            alert_at = _parse_utc(alert_ts)
+            if alert_at is not None:
+                alert_latency_sec = max(0.0, (alert_at - started).total_seconds())
+
         items.append(
             {
                 "id": row["id"],
@@ -393,6 +415,7 @@ def build_incidents(conn, since_utc, until_utc, tz=DEFAULT_TZ):
                 "acked_by": row["acked_by"],
                 "acked_at": _fmt_local(row["acked_at"], tz),
                 "mttd_sec": mttd_sec,
+                "alert_latency_sec": alert_latency_sec,
                 "message": row["message"],
             }
         )
@@ -407,6 +430,11 @@ def build_incidents(conn, since_utc, until_utc, tz=DEFAULT_TZ):
         if item["status"] == "resolved" and item["duration_min"] is not None
     ]
     mttd_values = [item["mttd_sec"] for item in items if item["mttd_sec"] is not None]
+    alert_latency_values = [
+        item["alert_latency_sec"]
+        for item in items
+        if item["alert_latency_sec"] is not None
+    ]
 
     summary = {
         "total": len(items),
@@ -419,6 +447,8 @@ def build_incidents(conn, since_utc, until_utc, tz=DEFAULT_TZ):
         else None,
         "mttd_median_sec": _median(mttd_values),
         "mttd_samples": len(mttd_values),
+        "alert_latency_median_sec": _median(alert_latency_values),
+        "alert_latency_samples": len(alert_latency_values),
     }
     return {"items": items, "summary": summary}
 
@@ -727,6 +757,9 @@ def render_markdown(report):
             " problem pada siklus yang sama, nilai kecil mengukur latensi"
             " pencatatan, bukan durasi outage. Masalah fiber tidak punya gejala cek"
             " perangkat, sehingga MTTD-nya `n/a`."
+            " Latensi alert = `action_log` produksi pertama untuk problem"
+            " dikurangi `started_at`; uji kanal tidak dihitung dan nilainya `n/a`"
+            " bila problem tidak memicu alarm produksi."
             " MTTR = `resolved_at - started_at` untuk problem yang sudah selesai.",
             "",
         ]
@@ -743,6 +776,9 @@ def render_markdown(report):
             f"- Severity: {severity_text or 'n/a'}",
             f"- MTTD median: **{_num(incident_summary['mttd_median_sec'], 1, ' detik')}**"
             f" ({incident_summary['mttd_samples']} sampel);"
+            f" latensi alert median:"
+            f" **{_num(incident_summary['alert_latency_median_sec'], 1, ' detik')}**"
+            f" ({incident_summary['alert_latency_samples']} sampel);"
             f" MTTR median: **{_num(incident_summary['mttr_median_min'], 1, ' menit')}**;"
             f" rata-rata: **{_num(incident_summary['mttr_avg_min'], 1, ' menit')}**",
             "",
@@ -762,6 +798,7 @@ def render_markdown(report):
                     "Perangkat",
                     "Link",
                     "MTTD (detik)",
+                    "Latensi alert (detik)",
                     "Status",
                     "Ack",
                 ],
@@ -775,6 +812,7 @@ def render_markdown(report):
                         item["device_name"] or item["device_ip"],
                         item["link_name"],
                         _num(item["mttd_sec"], 1),
+                        _num(item["alert_latency_sec"], 1),
                         item["status"],
                         item["acked_by"],
                     )
@@ -902,6 +940,8 @@ def render_markdown(report):
             "- MTTD hanya dihitung bila transisi online->gagal teramati rapat;"
             " jeda karena NMS mati atau pindah jaringan menghasilkan `n/a`."
             " Nilai itu bukan nol.",
+            "- Latensi alert hanya dihitung bila problem memicu alarm produksi;"
+            " uji kanal tidak dihitung. Tanpa alarm produksi, nilainya `n/a`.",
             "- Prediksi fiber adalah estimasi linier dari tren Rx; bukan jaminan."
             " Prediksi yang belum terlewati ditandai **Belum terverifikasi**.",
             "- Perangkat yang tidak terjangkau dari jaringan NMS (mis. laptop di"
@@ -955,6 +995,7 @@ CSV_SPECS = (
             "acked_by",
             "acked_at",
             "mttd_sec",
+            "alert_latency_sec",
             "message",
         ],
         ("incidents", "items"),
