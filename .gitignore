@@ -23,3 +23,10 @@ logs/
 
 # Berkas log
 *.log
+
+# Konfigurasi lokal agen & state sesi
+opencode.json
+.superpowers/
+
+# Skrip audit sementara
+tools/_audit_check_*.py
