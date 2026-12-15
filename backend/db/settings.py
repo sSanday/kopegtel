@@ -293,6 +293,7 @@ SETTING_DEFAULTS = {
     "ingest_flush_seconds": "1",
     # E2 — badai notifikasi
     "notification_storm_threshold": "5",
+    "notification_renotify_minutes": "15",
     # E2 - kebijakan MFA
     "mfa_required_roles": "[]",
     "mfa_grace_days": "7",
