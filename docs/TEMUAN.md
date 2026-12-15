@@ -1032,3 +1032,66 @@ operasional, dan tiga masalah kualitas. Semua ditangani:
 - Regresi baru: `tests/test_review_findings.py` **14 tes** (H-4, M-14..M-19,
   L-11..L-13, termasuk bukti izin backup dan indeks). Suite penuh lihat
   docs/PROGRES.md.
+
+## Status API MikroTik perangkat 6 (2026-11-26)
+
+- Laptop pilot sekarang di Wi-Fi `192.168.30.54/24`; ping dan SNMP ke
+  `192.168.30.1` berhasil (RouterOS **6.48.3**, `CCR1016-12G`).
+- API RouterOS tetap tidak bisa dipakai: `22/80/443/8291/8728/8729` tertutup
+  dari laptop; hanya ICMP dan SNMP `udp/161` yang terbuka.
+- Dampak: `mt_poll_state` perangkat 6 tetap `last_ok=NULL`,
+  `last_error=unreachable`; tabel `mt_*` kosong; `routeros_version` dan
+  `mikrotik_model` NULL. Ini bukan regresi NMS.
+- 16 check `offline` pukul 06:13–06:31Z (13:13–13:31 WIB) bertepatan dengan
+  perpindahan jaringan; jangan dihitung sebagai outage layanan. Data mentah
+  tidak diubah.
+- Perbaikan yang disiapkan: `logs/audit-tmp/mikrotik-api-setup.rsc`
+  (Skenario A, read-only, batasi ke `192.168.30.0/24`). Harus dijalankan dari
+  console/WinBox router oleh admin; setelah itu isi user API di perangkat 6
+  dan verifikasi `tcp/8728`, `mt_poll_state.last_ok`, serta baris
+  `mt_system`/`mt_interfaces`.
+
+## Buffer 14 Desember 2026 — temuan pilot & performa 30 perangkat
+
+- **Poll MikroTik melewati interval (selesai).** Log produksi mencatat poll
+  perangkat 6 selesai 67,7 s dan 96,4 s pada 13 Des (interval 60 s), dengan
+  job `run_check` berikutnya dilewati. Mekanisme di kode: setelah sesi gagal,
+  setiap modul tetap memanggil API dan menunggu timeout 5 detik sendiri-sendiri.
+  Log tidak mencatat modul mana yang timeout, tetapi akumulasi ini konsisten
+  dengan durasi tersebut. `ModuleSession` kini menghentikan sesi setelah
+  kegagalan fatal pertama (timeout/auth/TLS/connection lost); tes
+  `test_session_stops_calling_api_after_timeout` membuktikan modul berikutnya
+  tidak lagi memanggil API.
+- **`/api/devices` lambat pada 30 perangkat @ 1 menit (selesai).** Run
+  `tools/loadtest.py --scale 30` (tick 1 menit, setara poll 60 detik) memberi
+  p95 505–789 ms pada dua run (665/789 dan 518/505), di atas target 300 ms. Penyebab: `availability_map(1)`
+  memakai indeks `(device_id, checked_at)` sehingga setiap baris cek perlu
+  lookup tabel untuk `status`/`maintenance` (43.200 cek/hari). Indeks
+  diperluas menjadi `(device_id, checked_at, status, maintenance)` lewat
+  migrasi idempoten; p95 turun ke **82–89 ms**. Bukti:
+  `laporan/loadtest-30-20261214-sebelum.json`,
+  `laporan/loadtest-30-20261214-sesudah.json`, dan drill migrasi pada salinan
+  `backups/nms-20261214-021856.db` (`integrity_check: ok`).
+- **Catatan:** error `Maintenance startup purge-old-checks gagal` dan
+  `CRITICAL Instance NMS lain` di `logs/nms.log` berasal dari suite tes
+  (`tests/test_optical_rollup.py`, `tests/test_startup_order.py`), bukan
+  kegagalan produksi.
+- **Pengulangan alarm saat perangkat flapping (P2, dokumentasi).** Dari
+  124 alarm produksi, semuanya milik problem yang berbeda (124 problem unik),
+  jadi tidak ada alarm ganda untuk problem yang sama. Namun 39 alarm (31%)
+  adalah `device_down` berulang pada perangkat yang sama dalam 22 klaster
+  dengan jeda ≤ 10 menit (mis. 5 alarm Kopegtel Web pada 13 Des 08.40-08.59).
+  Penyebab: setiap siklus putus→pulih menutup problem lama dan membuka problem
+  baru, sehingga `cooldown_seconds` per problem tidak menahan notifikasi
+  berikutnya. Gerbang badai (`_storm_gate`, ≥ 5 problem berbeda dalam 60 detik)
+  tidak menangkap pola ini karena jeda flapping umumnya > 60 detik. Alarm
+  tetap terkirim dan benar; usulan perbaikan (jendela re-notifikasi
+  per perangkat+jenis, mis. 15 menit) **belum diterapkan** karena akan
+  menyembunyikan siklus putus/pulih dan perlu penilaian Tim IT. Klasifikasi:
+  P2, bukan bug P0/P1; dicatat sebagai keterbatasan pilot.
+- **Dua problem terbuka per 14 Des (bukan bug NMS).** Problem 407
+  `mt_firmware_pending` (warning): firmware 3.33 berbeda dari paket 6.48.3.
+  Problem 408 `mt_service_insecure` (high): API dan Winbox tanpa pembatasan
+  alamat serta WWW (HTTP) aktif. Keduanya temuan konfigurasi perangkat 6 yang
+  harus ditindaklanjuti Tim IT; NMS hanya melaporkan. Tidak ditutup atau
+  diubah pada buffer ini.

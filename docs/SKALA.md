@@ -15,16 +15,18 @@
 2. Mensimulasikan 24 jam polling yang dipercepat ke tabel yang sama dengan
    produksi (`device_checks`, `device_metrics`, `interface_stats`,
    `mt_metric_history`), dengan granularitas:
+   - skala 30 → **tick 1 menit** (1.440 tick; setara polling 60 detik nyata),
    - skala 50/200/500 → **tick 5 menit** (288 tick),
    - skala 1000 → **tick 15 menit** (96 tick) — mesin uji 3,8 GB RAM tidak
      sanggup mengisi 5 menit (tertukar / terlalu lambat).
    ⚠️ Baris yang terisi hanya 1/5 (tick 5) dan 1/15 (tick 15) dari polling
    60 detik nyata per hari; perkiraan pertumbuhan DB per hari dinyatakan
-   sebagai ukuran terukur ×5 (tick 5) / ×15 (tick 15).
+   sebagai ukuran terukur ×5 (tick 5) / ×15 (tick 15). Skala 30 tidak perlu
+   dikalikan karena sudah 1 menit.
 3. Mengukur: ukuran DB, RSS memori, error `database is locked`, durasi poll
    nyata (sampel 10 perangkat: fake MikroTik API + ping 127.0.0.1, berurutan),
-   p95 endpoint utama (10–15 repetisi).
-4. Skenario: 50 / 200 / 500 / 1000 perangkat.
+   p95 endpoint utama (10–25 repetisi).
+4. Skenario: 30 / 50 / 200 / 500 / 1000 perangkat.
 5. Pengisian memakai batch `executemany` + satu commit per tick; `synchronous=OFF`
    hanya untuk DB uji.
 
@@ -100,9 +102,31 @@ periode scrape wajar.
 | laporan armada 200 perangkat | — | ~344 ms | + indeks `idx_if_stats_device_name_id` (443→344) |
 | `/api/summary` 50 perangkat | 7 ms | 7 ms | — |
 | `/api/devices` 50 perangkat | ~20 ms | ~20 ms | — |
+| `/api/devices` 30 perangkat @ tick 1 menit | 665–789 ms (run tersimpan; run ulang 505–518 ms) | **82–89 ms** | indeks `idx_checks_device_time` diperluas dengan `status, maintenance` (14 Des 2026) |
+| `/api/summary` 30 perangkat @ tick 1 menit | 41 ms | **26 ms** | efek samping indeks yang sama |
 | `/api/topology` 200 perangkat | 5,6 ms | 3,5 ms | — |
 
 ## Tabel hasil per skala (setelah perbaikan)
+
+### Skala 30 perangkat (tick 1 menit — 14 Des 2026)
+
+| Metric | Sebelum indeks | Sesudah indeks |
+| --- | --- | --- |
+| Baris device_checks / metrics / interface_stats / mt_metric_history | 43.200 / 43.200 / 328.320 / 120.960 | sama |
+| Ukuran DB setelah fill | 92,9 MB | 93,3 MB (+0,4 MB indeks) |
+| RSS setelah fill / bench (MB) | 47,2 / 64,9 | 47,5 / 65,2 |
+| Error `database is locked` | 0 | 0 |
+| Estimasi siklus poll (8 worker) | 10,9 s dari 60 s (18,2%) | sama |
+| p95 `/api/summary` | 41,1 ms | **26,2 ms** |
+| p95 `/api/devices` (p1 / halaman terakhir) | 665,4 / 789,0 ms (run ulang 10 repetisi: 517,7 / 505,0 ms) | **82,4 / 89,0 ms** |
+| p95 `/api/topology` / `/api/problems` / `/api/mikrotik/summary` | 4,9 / 4,9 / 3,5 ms | 6,2 / 5,7 / 4,7 ms |
+| p95 laporan armada | 321,0 ms | **330,6 ms** (sedikit di atas target 300 ms) |
+
+Angka "sebelum" dan "sesudah" berasal dari dua run terpisah dengan data
+sintetis identik; fluktuasi kecil pada endpoint selain `/api/devices` dan
+`/api/summary` tidak ditafsirkan sebagai perubahan. Berkas mentah:
+`laporan/loadtest-30-20261214-sebelum.json` dan
+`laporan/loadtest-30-20261214-sesudah.json`.
 
 ### Skala 50 perangkat (tick 5 menit)
 
@@ -163,8 +187,13 @@ daripada skenario 5 menit.
 
 ## Batas aman yang direkomendasikan
 
-- **Sampai ~200 perangkat @ interval 60 detik**: p95 endpoint < 300 ms;
-  hanya laporan armada (~344 ms, dibuka on-demand admin) sedikit di atas target.
+- **Sampai ~30 perangkat @ interval 60 detik**: p95 `/api/devices` 82–89 ms,
+  `/api/summary` 26 ms; laporan armada ~331 ms (sedikit di atas target 300 ms,
+  dibuka on-demand admin).
+- **Sampai ~200 perangkat @ interval 60 detik**: p95 endpoint < 300 ms pada
+  data tick 5 menit; pada data 1 menit penuh, `/api/devices` perlu diukur ulang
+  karena jumlah baris cek naik 5×. Hanya laporan armada (~344 ms) sedikit di
+  atas target.
 - **Sampai ~500 perangkat**: `/api/devices` nyaris batas (274–277 ms); laporan
   armada > 1,1 s. Perpanjang `poll_interval` perangkat MikroTik (mis. 300 detik)
   dan pembatasan modul API pada perangkat tidak kritis.
@@ -175,15 +204,22 @@ daripada skenario 5 menit.
 ## Bottleneck yang tersisa
 
 1. **Durasi poll MikroTik** — didominasi panggilan API RouterOS per modul
-   (≈4,2–4,3 s per perangkat tiruan, satu sesi, BUKAN masalah SQLite).
-   Perilaku ini tidak boleh diubah tanpa persetujuan (perilaku aplikasi).
-2. **Laporan armada** — 84 ms @ 50, ~344 ms @ 200, ~1121 ms @ 500,
-   ~1229 ms @ 1000 — biaya `MAX(id)` + GROUP BY pada `interface_stats` yang
-   dibiarkan identik demi semantik. Kandidat: cache ringkasan 5 detik (perlu
-   izin; mengaburkan pengukuran) atau mengganti sumber ke `mt_interfaces`.
+   (≈4,1–4,3 s per perangkat tiruan, satu sesi, BUKAN masalah SQLite).
+   Sejak 14 Des 2026, kegagalan koneksi fatal (timeout/auth/TLS/connection lost)
+   menghentikan sesi setelah kesalahan pertama, sehingga satu koneksi putus
+   tidak lagi menambah 5 detik timeout untuk setiap modul. Log pilot mencatat
+   poll 67,7 dan 96,4 detik pada 13 Des; log tidak merinci modul mana yang
+   timeout, jadi angka itu konsisten dengan akumulasi timeout per modul, bukan
+   bukti tunggal penyebabnya.
+2. **Laporan armada** — 84 ms @ 50, ~344 ms @ 200, ~331 ms @ 30 (tick 1 menit),
+   ~1121 ms @ 500, ~1229 ms @ 1000 — biaya `MAX(id)` + GROUP BY pada
+   `interface_stats` yang dibiarkan identik demi semantik. Kandidat: cache
+   ringkasan 5 detik (perlu izin; mengaburkan pengukuran) atau mengganti sumber
+   ke `mt_interfaces`.
 3. **Pertumbuhan DB** — lihat tabel; retensi bawaan 7 hari (metrik mentah)
-   menekan ukuran; pastikan job `purge-old-data` (02:35) dan
-   `db-backup-daily` (02:45) aktif.
+   membatasi pertumbuhan. Skala 30 @ 1 menit menghasilkan ~93 MB/hari sebelum
+   retensi, sehingga steady-state perlu dipantau setelah beberapa hari pilot.
+   Pastikan job `purge-old-data` (02:35) dan `db-backup-daily` (02:45) aktif.
 
 ## Kapan perlu pindah ke PostgreSQL/TimescaleDB / poller terpisah
 
@@ -202,9 +238,11 @@ daripada skenario 5 menit.
   200. Bottleneck = biaya API MikroTik per perangkat (4,2–4,3 s tiruan), bukan
   basis data; hanya bisa dipenuhi dengan interval lebih panjang atau lebih
   sedikit perangkat MikroTik per instance.
-- **Laporan armada p95 < 300 ms**: hanya tercapai di skala ≤ 50 perangkat
-  (84 ms). Skala ≥ 200: 344 ms – 1229 ms; lihat Bottleneck.
-- **`/api/devices` p95 < 300 ms @ 500**: 274–277 ms — nyaris batas.
+- **Laporan armada p95 < 300 ms**: tercapai pada data tick 5 menit skala 50
+  (84 ms); pada data 1 menit skala 30 = ~331 ms dan skala ≥ 200 = 344–1229 ms.
+- **`/api/devices` p95 < 300 ms @ 500**: 274–277 ms — nyaris batas. Pada 30
+  perangkat @ 1 menit, indeks cek yang diperluas menurunkannya dari ~505–518 ms
+  ke **82–89 ms**.
 - **Skala 1000 di mesin uji 3,8 GB RAM**: fill 5 menit terlalu berat;
   diselesaikan dengan tick 15 menit; angka absolut lebih ringan daripada
   skenario 5 menit. Batas 1000 perangkat memerlukan perangkat keras lebih

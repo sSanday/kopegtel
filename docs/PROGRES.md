@@ -276,3 +276,9 @@ Loadtest flow: `--flow 20000 --flow-devices 20` → ~5.476 paket/s, 20.000 flow,
   Regresi `tests/test_review_findings.py` **14 passed**; tes area terdampak
   **103 passed**. Suite penuh **428 passed** (19.6 menit, 1 warning
   deprecation Flask yang sudah ada).
+- Jaringan pilot 2026-11-26 (sore): laptop di Wi-Fi `192.168.30.54/24`;
+  ping/SNMP ke `192.168.30.1` OK (RouterOS **6.48.3**, `CCR1016-12G`), tetapi API
+  RouterOS `8728/8729` dan port manajemen lain masih tertutup. `mt_poll_state`
+  tetap `unreachable` (bukan regresi); 16 check offline 13:13–13:31 WIB
+  adalah artefak pindah jaringan. Perbaikan router disiapkan di
+  `logs/audit-tmp/mikrotik-api-setup.rsc` dan menunggu akses console/WinBox.

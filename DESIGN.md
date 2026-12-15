@@ -3,11 +3,14 @@
 Sistem desain "Calm Obsidian Telemetry" untuk ruang kendali jaringan (NOC) dan teknisi lapangan.
 Taruh file ini di root repo `kopegtel/`.
 
+Dial: **ENERGY 2 / RHYTHM 2 / MOTION 1**. Tenang dan presisi, gerak hanya untuk umpan balik hover, focus, dan tekan.
+
 ## 1. Prinsip
 
 - **Tenang dan presisi.** Permukaan gelap berlapis, border hairline 1px, sudut membulat lembut. Tanpa glow neon dan tanpa gradasi warna-warni per kartu.
 - **Data dulu.** Angka metrik, status link, dan alarm adalah fokus. Dekorasi tidak boleh mengalahkan keterbacaan tabel dan grafik.
 - **Satu identitas.** Selaras dengan `index.html`: latar deep obsidian maroon `#0c0609`, aksen emas `#d9b36c` dan rose `#ff4d6d`; logo resmi `assets/img/kopegtel-malang.png` (sidebar 42 px, login 72 px, favicon 64 px).
+- **Motif identitas.** Satu-satunya elemen dekoratif di halaman masuk adalah jalinan topologi jaringan (`.mesh`): simpul dan tautan, bukan pola abstrak. Tidak ada grid, orb, atau glow di luar motif ini.
 - **Vanilla saja.** HTML5, CSS3, ES6+. Tanpa framework eksternal.
 
 ## 2. Sumber token
@@ -43,7 +46,7 @@ dan pertahankan dukungan tema terang yang sudah ada.
 - Tombol terisi: maroon `#8b1a2e → #710014`, teks putih
 - Tema terang: kanvas `#f7f5f5`, aksen maroon `#8b1a2e`, sekunder khaki `#736953`
 - Warna status tidak berubah (online `#10b981`, waspada `#f59e0b`, kritis `#f43f5e`, pemeliharaan `#8b5cf6`, idle `#94a3b8`).
-- Badge status = pill lembut (latar 12%, border 24%, teks cerah):
+- Badge status = pill netral: teks `--ink-soft`, latar 7% warna status, ring 18%, titik 6px warna status. Warna status tidak dipakai sebagai warna teks.
   - Online / Normal `#10b981`
   - Degradasi / Waspada `#f59e0b`
   - Offline / Kritis / LOS `#f43f5e`
@@ -52,14 +55,17 @@ dan pertahankan dukungan tema terang yang sudah ada.
 
 ## 3. Tipografi
 
-- Antarmuka: `'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif`
-- Telemetri: `'JetBrains Mono', 'Fira Code', ui-monospace, monospace`
+- Judul merek dan judul kartu autentikasi: `'Bahnschrift', 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif` lewat token `--font-display`.
+- Antarmuka: `'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif` lewat token `--font`.
+- Telemetri: `'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, SFMono-Regular, monospace` lewat token `--mono`.
 - Wajib `font-variant-numeric: tabular-nums` pada: nilai KPI, angka metrik, jam `#clock`, IP, port, redaman dB/dBm, latency ms, OID SNMP.
+- Judul halaman operasional `.topbar__title` dan `.panel__title` tetap memakai `--font` agar konsisten dengan teks tabel yang padat.
 - Judul halaman `.topbar__title`: 1.45rem / 700 / letter-spacing -0.02em
 - Judul panel `.panel__title`: 1.05rem / 600 / letter-spacing -0.01em
-- Eyebrow `.topbar__eyebrow`: 0.72rem / 600 / uppercase / 0.08em / warna aksen primer
+- Topbar langsung memakai `.topbar__title`; tidak ada kicker/eyebrow di atas h1.
+- Paragraf bantuan `.admin-hint > p`: maksimal `64ch`, agar baris tidak melebar di panel lebar.
 
-Catatan: tidak ada font web yang dimuat saat ini. Pakai font sistem sebagai fallback dan jangan menambah request eksternal.
+Catatan: tidak ada font web yang dimuat. Ini keputusan sadar untuk deployment internal: font sistem bekerja offline, tidak menambah request, dan tidak bergantung pada CDN. Bahnschrift (warisan DIN) memberi karakter signage infrastruktur pada judul; Segoe UI menjaga teks kecil tetap terbaca; Consolas/Cascadia membedakan `0/O` dan `1/l` pada alamat IP dan port.
 
 ## 4. Layout dan spasi
 
@@ -71,7 +77,7 @@ Catatan: tidak ada font web yang dimuat saat ini. Pakai font sistem sebagai fall
 
 1. **Topbar `.topbar`**: sticky, `z-index: 20`, `backdrop-filter: blur(14px)`. Semua halaman operasional memuat `#refresh` dan `#clock`. Di < 1024px ada tombol hamburger.
 2. **Tab halaman `.page-tabs`**: pill horizontal di bawah topbar untuk halaman multi-view, `role="tablist"`, `aria-selected`, sinkron dengan `location.hash`.
-3. **Tabel `.mon-table`** dalam `.table-wrap` (`overflow-x: auto`): tanpa garis vertikal, pemisah horizontal hairline, padding sel `12px 16px`, header 0.72rem kapital redup, hover halus. Sel bertumpuk memakai `.cell-stack` (baris 1 tebal, baris 2 redup).
+3. **Tabel `.mon-table`** dalam `.table-wrap` (`overflow-x: auto`): tanpa garis vertikal, pemisah horizontal hairline, padding sel `12px 16px`, header 0.75rem kapital redup, hover halus. Label penjelas panjang memakai `th--sentence` (sentence case, tracking normal) agar tidak terbaca sebagai satu blok kapital. Sel bertumpuk memakai `.cell-stack` (baris 1 tebal, baris 2 redup).
 4. **Modal / drawer `<dialog>`**: semua form tambah/edit dan panel detail. Tutup lewat tombol `×`, `Esc`, dan klik backdrop. Di <= 640px menjadi bottom sheet atau layar penuh.
 5. **Grafik SVG `.chart`**: `stroke-width: 2`, `stroke-linecap: round`, area gradasi transparan, grid putus-putus `rgba(255,255,255,0.06)`.
 6. **Target sentuh**: `button`, `input`, `select` minimal 44px tinggi di layar sentuh.

@@ -23,6 +23,16 @@ pilot saat ini tidak memiliki port SFP.
 - ONT ZTE F670L (`192.168.1.1`) memiliki web UI, tetapi belum ada integrasi
   pembacaan Rx ke NMS.
 
+### Pembaruan 26 November 2026 (jaringan kantor)
+
+- Laptop NMS kini di Wi-Fi `192.168.30.54/24`, gateway `192.168.30.1`.
+- Ping ke `192.168.30.1` 1–11 ms dan SNMP berhasil (RouterOS **6.48.3**,
+  `CCR1016-12G`).
+- Port manajemen RouterOS `22/80/443/8291/8728/8729` masih tertutup dari
+  laptop, jadi API MikroTik belum bisa dipakai.
+- 16 check `offline` pukul 13:13–13:31 WIB adalah artefak perpindahan
+  jaringan, bukan outage layanan; data mentah tidak diubah.
+
 ## 3. Yang dibutuhkan
 
 ### A. Perangkat
@@ -36,7 +46,8 @@ pilot saat ini tidak memiliki port SFP.
 ### B. Akses read-only
 
 - **SNMP v2c**: community read-only, atau **SNMP v3** (user/auth/priv
-  read-only), dari IP NMS `192.168.110.158`.
+  read-only), dari subnet NMS `192.168.30.0/24` (laptop pilot saat ini
+  `192.168.30.54`).
 - Alternatif MikroTik: user API read-only + aktifkan `/ip service api` (8728)
   atau `api-ssl` (8729), dibatasi ke IP NMS.
 - Tidak perlu akses tulis; NMS tidak mengubah konfigurasi perangkat.
@@ -85,8 +96,9 @@ pilot saat ini tidak memiliki port SFP.
 > Selamat siang Pak/Bu, saya Sandi (magang NMS Kopegtel). Untuk pilot prediksi
 > degradasi fiber, saya butuh akses **read-only** ke 1–2 perangkat yang punya
 > port **SFP/SFP+ dengan DDM/DOM aktif** (SNMP v2c/v3 atau API MikroTik), dari
-> laptop NMS `192.168.110.158`. Perangkat pilot saat ini (CCR1016-12G) tidak
-> punya port SFP, jadi prediksi belum bisa diuji dengan data nyata. Mohon info
+> laptop NMS di subnet `192.168.30.0/24` (saat ini `192.168.30.54`).
+> Perangkat pilot saat ini (CCR1016-12G) tidak punya port SFP, jadi prediksi
+> belum bisa diuji dengan data nyata. Mohon info
 > merek/model, port SFP, dan modul SFP-nya; data link (panjang, splice,
 > splitter) juga membantu. Target akses 28 Nov agar ETA pertama muncul ~1 Des.
 > NMS hanya membaca, tidak mengubah konfigurasi. Terima kasih.
@@ -98,8 +110,9 @@ pilot saat ini tidak memiliki port SFP.
 >
 > 1. **Akses DDM (prioritas).** Mohon akses read-only ke 1–2 perangkat yang
 >    punya port SFP/SFP+ dengan DDM/DOM aktif (SNMP v2c/v3 atau API MikroTik),
->    dari laptop NMS `192.168.110.158`. CCR1016-12G saat ini tidak punya port
->    SFP. Mohon info merek/model, port SFP, modul SFP, dan data link (panjang,
+>    dari laptop NMS di subnet `192.168.30.0/24` (saat ini `192.168.30.54`).
+>    CCR1016-12G saat ini tidak punya port SFP. Mohon info merek/model, port
+>    SFP, modul SFP, dan data link (panjang,
 >    splice, splitter). Target akses 28 Nov agar ETA pertama ~1 Des.
 > 2. **Status Host `192.168.30.211`.** NMS mencatat ICMP timeout dan problem
 >    terbuka sejak 24 Nov 00:24 WIB. Apakah host memang down, atau ICMP

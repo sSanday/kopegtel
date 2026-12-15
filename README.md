@@ -305,6 +305,19 @@ User baca untuk NMS (bukan hak tulis), contoh RouterOS v7:
 /user add name=nms-ro group=nms-ro password=GANTI-SAYA address=192.168.30.0/24
 ```
 
+Jika `tcp/8728` tertutup dari laptop NMS, aktifkan API dari **console/WinBox
+RouterOS** (bukan dari NMS), lalu batasi ke subnet NMS:
+
+```
+/ip service enable api
+/ip service set api address=192.168.30.0/24
+/ip firewall filter add chain=input protocol=tcp dst-port=8728 src-address=192.168.30.0/24 action=accept place-before=0 comment="NMS API"
+```
+
+Verifikasi dari laptop NMS: `Test-NetConnection 192.168.30.1 -Port 8728`.
+Jangan buka `8728` ke internet; untuk akses remote gunakan API-SSL `8729`
+dan batasi `address=` ke IP publik/VPN NMS.
+
 - **API SSL** (opsional, bila `address=` dibatasi, pertimbangkan `policy=read,api,ssh` dan port 8729).
   Sertifikat yang dipakai RouterOS umumnya **self-signed**, sehingga NMS tidak menerima
   sertifikat itu begitu saja: isi **Fingerprint SHA-256** sertifikat pada form perangkat

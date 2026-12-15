@@ -5,14 +5,15 @@
 
 ## Cara mengisi
 
-1. Jalankan alat bukti dari akar repo:
+1. Jalankan alat bukti dari akar repo (Markdown + CSV):
    ```powershell
-   .\.venv\Scripts\python.exe tools\pilot_report.py --days 7
+   .\.venv\Scripts\python.exe tools\pilot_report.py --days 7 --out laporan
    ```
    atau untuk periode tertentu:
    ```powershell
    .\.venv\Scripts\python.exe tools\pilot_report.py --since 2026-12-01 --until 2026-12-12 --out laporan
    ```
+   Tanpa `--out`, Markdown dicetak ke layar dan CSV tidak dibuat.
 2. Salin keluaran Markdown ke bagian **Hasil** di bawah ini.
 3. Tempel empat CSV pendukung (`cakupan-perangkat.csv`, `insiden.csv`,
    `prediksi.csv`, `alarm.csv`) sebagai lampiran.
@@ -46,6 +47,9 @@
   cek gagal pertama; bila NMS sempat mati atau pindah jaringan, hasilnya
   `n/a` — bukan nol. Masalah fiber memakai `n/a` karena tidak didahului cek
   perangkat.
+- Latensi alert dihitung dari `action_log` produksi pertama untuk problem
+  dikurangi `started_at`; uji kanal tidak dihitung. Bila problem tidak
+  memicu alarm produksi, nilainya `n/a`.
 - MTTR dihitung dari `resolved_at - started_at` untuk problem yang selesai.
 - Cakupan dihitung terhadap jam kerja Senin-Jumat (08:00-17:00). Hari kerja
   tanpa data tetap dihitung dalam penyebut; hari ini dihitung sampai waktu

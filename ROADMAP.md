@@ -2,7 +2,7 @@
 
 **Periode:** 24 Nov 2026 – 22 Des 2026 (28 hari, ~20 hari kerja)
 **Tenggat:** 22 Des 2026 (penilaian magang)
-**Status:** P0/P1 merged (PR #10); alat bukti P2 merged (PR #11); fix race alarm (PR #12); fix uji SNMP/IP duplikat (PR #14); pilot berjalan — angka final menunggu data nyata
+**Status:** P0/P1 merged (PR #10); alat bukti P2 merged (PR #11); fix race alarm (PR #12); fix uji SNMP/IP duplikat (PR #14); pilot berjalan — angka final menunggu data nyata; buffer 14 Des 2026: 530 tes hijau, performa 30 perangkat terukur, tidak ada P0/P1 tersisa
 **Branch dasar:** `main` @ `c4a3937` (suite 444/444 = 100%)
 
 ## 0. Prinsip & batasan
@@ -78,7 +78,7 @@
 
 ### P1 — UI
 - [x] Ringkasan: kartu "Link berisiko" + panel "Prediksi degradasi" (5 baris, tautan detail).
-- [ ] Detail link: chip prediksi + garis proyeksi putus-putus di grafik. (chip selesai; garis proyeksi belum)
+- [x] Detail link: chip prediksi + garis proyeksi putus-putus di grafik — commit `0f93380` (7 Des 2026); garis proyeksi terverifikasi di `assets/js/fiber.js` dan tes `tests/js/fiber_projection.test.js`.
 - [x] Pengaturan fiber: 3 input baru + label estimasi.
 - [x] `KIND_LABELS`: `fiber_predicted` → "Prediksi Rx melewati ambang".
 
