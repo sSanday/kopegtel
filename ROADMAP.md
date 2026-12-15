@@ -96,8 +96,8 @@
 
 **Tujuan:** fitur freeze; angka final; presentasi & handover siap.
 
-- [ ] 15 Des: feature freeze (tidak ada fitur baru; hanya bugfix).
-- [ ] Snapshot data pilot (backup DB + CSV report).
+- [x] 15 Des: feature freeze (tidak ada fitur baru; hanya bugfix).
+- [x] Snapshot data pilot (backup DB + CSV report) di `laporan/snapshot-pilot-20261215/`.
 - [ ] `docs/LAPORAN-DAMPAK.md`: konteks, metode, cakupan jam kerja, perangkat/cek, insiden, waktu deteksi, alarm berguna, hasil prediksi (lead time), batasan.
 - [ ] `docs/ALUR-PRESENTASI.md`: 10 menit (dashboard → masalah → fiber → angka → batasan).
 - [ ] README: bagian "Pilot & dampak" + tautan.
