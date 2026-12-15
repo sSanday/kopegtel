@@ -13,7 +13,7 @@ import ssl
 import threading
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from urllib import request as urlrequest
 from urllib import error as urlerror
@@ -281,6 +281,14 @@ def _storm_threshold():
     return min(100, max(2, value))
 
 
+def _renotify_minutes():
+    try:
+        value = int(db.get_setting("notification_renotify_minutes", "15"))
+    except (TypeError, ValueError):
+        value = 15
+    return min(1440, max(0, value))
+
+
 def _storm_gate(problem, device):
     """Kendali badai: >N masalah dalam 60 detik -> satu pesan ringkasan."""
     now = time.time()
@@ -371,9 +379,26 @@ def dispatch_problem(problem):
         _send_storm_summary(problem, device, matched)
         return [(0, True, "Ringkasan badai terkirim")]
 
+    window = _renotify_minutes()
+    recent = None
+    if window > 0:
+        since = (datetime.now(timezone.utc) - timedelta(minutes=window)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
+        recent = db.last_sent_for_device_kind(device["id"], problem.get("kind"), since)
+
     outcomes = []
 
     for rule in matched:
+        if recent and not rule.get("escalation_policy_id"):
+            db.add_action_log(
+                rule["id"], rule.get("channel_id"), device["id"], problem["id"],
+                "skipped",
+                f"Dalam jendela re-notifikasi {window} menit (kirim sukses terakhir {recent}).",
+            )
+            outcomes.append((rule["id"], False, "Dalam jendela re-notifikasi"))
+            continue
+
         if rule.get("escalation_policy_id"):
             try:
                 import escalation as escalation_engine

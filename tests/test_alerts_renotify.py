@@ -101,3 +101,139 @@ def test_last_sent_ignores_failed_other_kind_test_send_and_old(fresh_db):
     assert fresh_db.last_sent_for_device_kind(device_id, "device_down", cutoff) == recent_down
     assert fresh_db.last_sent_for_device_kind(device_id, "high_latency", cutoff) == recent_latency
     assert fresh_db.last_sent_for_device_kind(device_id + 999, "device_down", cutoff) is None
+
+
+@pytest.fixture(autouse=True)
+def _reset_storm():
+    alerts._STORM["entries"].clear()
+    alerts._STORM["active_until"] = 0.0
+    yield
+    alerts._STORM["entries"].clear()
+    alerts._STORM["active_until"] = 0.0
+
+
+def _mk_rule_fixture(fresh_db, escalation_policy_id=None):
+    channel_id = fresh_db.create_channel(
+        "rnt-wh", "webhook",
+        {"url": "https://hooks.contoh.test/x", "preset": "generic",
+         "secret": "", "headers": {}, "max_response_bytes": 512},
+        True,
+    )
+    template_id = fresh_db.create_template("rnt-tpl", "Problem {perangkat}: {pesan}")
+    return fresh_db.create_rule({
+        "name": "rnt-rule", "min_severity": "information",
+        "group_id": None, "device_id": None,
+        "channel_id": channel_id, "template_id": template_id,
+        "escalation_policy_id": escalation_policy_id, "enabled": True,
+    })
+
+
+def _stub_send(monkeypatch):
+    calls = []
+
+    def fake(channel, config, subject, text, problem=None):
+        calls.append(subject)
+        return True, "Terkirim (uji).", 1
+
+    monkeypatch.setattr(alerts, "_send_via_channel", fake)
+    return calls
+
+
+def _dispatch(fresh_db, device_id, kind, problem_id, severity="high", message="gangguan"):
+    return alerts.dispatch_problem({
+        "id": problem_id, "device_id": device_id, "kind": kind,
+        "severity": severity, "message": message,
+    })
+
+
+def test_second_problem_same_device_kind_is_suppressed(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+
+    first, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_id, "device_down", first)
+    fresh_db.resolve_problem(device_id, "device_down")
+    second, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati lagi")
+    _dispatch(fresh_db, device_id, "device_down", second)
+
+    assert len(calls) == 1
+    with fresh_db._lock:
+        row = fresh_db.get_conn().execute(
+            "SELECT status, detail FROM action_log WHERE problem_id = ? ORDER BY id DESC LIMIT 1",
+            (second,),
+        ).fetchone()
+    assert row["status"] == "skipped"
+    assert "jendela re-notifikasi" in row["detail"]
+
+
+def test_different_device_or_kind_still_sends(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_a = _mk_device(fresh_db, "rnt-a", "192.0.2.91")
+    device_b = _mk_device(fresh_db, "rnt-b", "192.0.2.92")
+    _mk_rule_fixture(fresh_db)
+
+    down_a, _ = fresh_db.open_problem(device_a, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_a, "device_down", down_a)
+    latency_a, _ = fresh_db.open_problem(device_a, "high_latency", "warning", "lambat")
+    _dispatch(fresh_db, device_a, "high_latency", latency_a, "warning")
+    down_b, _ = fresh_db.open_problem(device_b, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_b, "device_down", down_b)
+
+    assert len(calls) == 3
+
+
+def test_delivery_older_than_window_still_sends(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+    old_problem, _ = fresh_db.open_problem(device_id, "device_down", "high", "lama")
+    fresh_db.resolve_problem(device_id, "device_down")
+    _insert_action_log(fresh_db, _iso(20), device_id, old_problem, "sent")
+
+    new_problem, _ = fresh_db.open_problem(device_id, "device_down", "high", "baru")
+    _dispatch(fresh_db, device_id, "device_down", new_problem)
+
+    assert len(calls) == 1
+
+
+def test_zero_window_disables_suppression(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    fresh_db.set_settings({"notification_renotify_minutes": "0"})
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+
+    first, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_id, "device_down", first)
+    fresh_db.resolve_problem(device_id, "device_down")
+    second, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati lagi")
+    _dispatch(fresh_db, device_id, "device_down", second)
+
+    assert len(calls) == 2
+
+
+def test_escalation_rule_still_registers_during_window(fresh_db, monkeypatch):
+    _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    channel_id = fresh_db.create_channel(
+        "rnt-esc", "telegram", {"bot_token": "token-dummy", "chat_id": "1"}, True
+    )
+    policy_id = fresh_db.create_policy({
+        "name": "rnt-policy", "steps": [
+            {"delay_minutes": 0, "target_type": "channel", "target_id": channel_id},
+        ],
+    })
+    _mk_rule_fixture(fresh_db, escalation_policy_id=policy_id)
+
+    first, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_id, "device_down", first)
+    fresh_db.resolve_problem(device_id, "device_down")
+    second, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati lagi")
+    _dispatch(fresh_db, device_id, "device_down", second)
+
+    with fresh_db._lock:
+        row = fresh_db.get_conn().execute(
+            "SELECT detail FROM action_log WHERE problem_id = ? ORDER BY id DESC LIMIT 1",
+            (second,),
+        ).fetchone()
+    assert row["detail"].startswith("Eskalasi dijadwalkan")
