@@ -354,7 +354,7 @@ def _mttd_seconds(conn, device_id, started):
 
 
 def _first_production_alert_times(conn):
-    """Waktu alarm produksi pertama per problem; uji kanal diabaikan."""
+    """Waktu pengiriman sukses pertama per problem; uji kanal dan percobaan gagal/ditahan diabaikan."""
     try:
         rows = conn.execute(
             "SELECT problem_id, MIN(ts) AS ts FROM action_log"
@@ -758,9 +758,9 @@ def render_markdown(report):
             " problem pada siklus yang sama, nilai kecil mengukur latensi"
             " pencatatan, bukan durasi outage. Masalah fiber tidak punya gejala cek"
             " perangkat, sehingga MTTD-nya `n/a`."
-            " Latensi alert = `action_log` produksi pertama untuk problem"
-            " dikurangi `started_at`; uji kanal tidak dihitung dan nilainya `n/a`"
-            " bila problem tidak memicu alarm produksi."
+            " Latensi alert = `action_log` pertama berstatus `sent` untuk problem"
+            " dikurangi `started_at`; uji kanal, percobaan `failed`, dan `skipped`"
+            " tidak dihitung, sehingga nilainya `n/a` bila tidak ada pengiriman sukses."
             " MTTR = `resolved_at - started_at` untuk problem yang sudah selesai.",
             "",
         ]
@@ -941,8 +941,9 @@ def render_markdown(report):
             "- MTTD hanya dihitung bila transisi online->gagal teramati rapat;"
             " jeda karena NMS mati atau pindah jaringan menghasilkan `n/a`."
             " Nilai itu bukan nol.",
-            "- Latensi alert hanya dihitung bila problem memicu alarm produksi;"
-            " uji kanal tidak dihitung. Tanpa alarm produksi, nilainya `n/a`.",
+            "- Latensi alert hanya dihitung dari pengiriman berstatus `sent`;"
+            " uji kanal, percobaan `failed`, dan `skipped` tidak dihitung."
+            " Tanpa pengiriman sukses, nilainya `n/a`.",
             "- Prediksi fiber adalah estimasi linier dari tren Rx; bukan jaminan."
             " Prediksi yang belum terlewati ditandai **Belum terverifikasi**.",
             "- Perangkat yang tidak terjangkau dari jaringan NMS (mis. laptop di"

@@ -1091,7 +1091,8 @@ operasional, dan tiga masalah kualitas. Semua ditangani:
   untuk pasangan yang sama; percobaan yang tertahan dicatat
   `action_log.status='skipped'`. Aturan eskalasi tidak terpengaruh, dan
   pengiriman ulang problem yang sama setelah `cooldown_seconds` aturan ingest
-  tetap dikirim karena problem yang sedang diproses dikecualikan dari bukti.
+  tetap dikirim karena problem yang sedang diproses dikecualikan dari bukti;
+  aturan yang sama berlaku saat problem yang ditahan parent dilepas kembali.
   Keterbatasan: dua link atau port fiber berbeda pada perangkat yang sama
   berbagi satu jendela, sehingga alarm link kedua dapat tertahan; penilaian
   Tim IT atas trade-off ini masih diperlukan. Klasifikasi: P2, bukan bug

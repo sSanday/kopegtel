@@ -584,6 +584,7 @@ def test_alert_latency_render_and_csv_include_column(tmp_path):
     report = pilot_report.build_report(conn, "2026-11-23T17:00:00Z", "2026-11-25T17:00:00Z")
     text = pilot_report.render_markdown(report)
     assert "Latensi alert" in text
+    assert "pertama berstatus `sent`" in text
     pilot_report.write_csvs(report, tmp_path / "out")
     header = (tmp_path / "out" / "insiden.csv").read_text(encoding="utf-8").splitlines()[0]
     assert "alert_latency_sec" in header

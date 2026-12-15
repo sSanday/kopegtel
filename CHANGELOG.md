@@ -18,7 +18,8 @@ Semua perubahan penting pada NMS Kopegtel Malang. Format mengikuti
 - Aturan berbasis kebijakan eskalasi tidak terpengaruh; pengulangannya tetap diatur
   `repeat_minutes` kebijakan.
 - Problem yang sama yang dikirim ulang setelah `cooldown_seconds` aturan ingest tetap
-  dikirim; problem yang sedang diproses tidak dihitung sebagai bukti jendela.
+  dikirim; problem yang sedang diproses tidak dihitung sebagai bukti jendela. Hal ini
+  juga berlaku saat problem yang sebelumnya ditahan parent dilepas kembali.
 - Keterbatasan: kunci jendela adalah perangkat+jenis, sehingga dua link atau port
   fiber berbeda pada perangkat yang sama berbagi satu jendela.
 - Alarm yang tertahan tetap tercatat di `action_log` dengan status `skipped`, dan

@@ -104,6 +104,9 @@ def test_last_sent_ignores_failed_other_kind_test_send_and_old(fresh_db):
     assert fresh_db.last_sent_for_device_kind(
         device_id, "device_down", cutoff, exclude_problem_id=down_id
     ) is None
+    assert fresh_db.last_sent_for_device_kind(
+        device_id, "device_down", cutoff, exclude_problem_id=None
+    ) == recent_down
 
 
 @pytest.fixture(autouse=True)
@@ -287,4 +290,26 @@ def test_disabled_channel_wins_over_window(fresh_db, monkeypatch):
             (problem_id,),
         ).fetchone()
     assert row["detail"] == "Kanal dinonaktifkan."
+    assert calls == []
+
+
+def test_missing_template_logs_failure_over_window(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+    old, _ = fresh_db.open_problem(device_id, "device_down", "high", "lama")
+    fresh_db.resolve_problem(device_id, "device_down")
+    _insert_action_log(fresh_db, _iso(1), device_id, old, "sent")
+    monkeypatch.setattr(alerts.db, "get_template", lambda template_id: None)
+
+    problem_id, _ = fresh_db.open_problem(device_id, "device_down", "high", "baru")
+    _dispatch(fresh_db, device_id, "device_down", problem_id)
+
+    with fresh_db._lock:
+        row = fresh_db.get_conn().execute(
+            "SELECT status, detail FROM action_log WHERE problem_id = ? ORDER BY id DESC LIMIT 1",
+            (problem_id,),
+        ).fetchone()
+    assert row["status"] == "failed"
+    assert row["detail"] == "Template atau kanal aturan ini sudah tidak ada."
     assert calls == []

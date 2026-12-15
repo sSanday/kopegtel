@@ -1,7 +1,7 @@
 # Jendela re-notifikasi alarm per perangkat+jenis — design
 
 Tanggal: 2026-12-15
-Status: menunggu persetujuan implementasi
+Status: disetujui dan diterapkan pada v1.0.0-rc.2 (15 Desember 2026)
 
 ## Maksud dan alasan
 

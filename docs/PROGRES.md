@@ -1,6 +1,6 @@
 # PROGRES.md — E1–E4
 
-Diperbarui: 2026-11-15
+Diperbarui: 2026-12-15
 
 ## Ringkasan tahap
 
