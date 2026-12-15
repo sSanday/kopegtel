@@ -454,7 +454,7 @@ def _create_ingest_device(db, index):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scale", type=int, choices=[50, 200, 500, 1000], default=None, help="jumlah perangkat untuk skenario utama")
+    parser.add_argument("--scale", type=int, choices=[30, 50, 200, 500, 1000], default=None, help="jumlah perangkat untuk skenario utama")
     parser.add_argument("--ingest", type=int, default=None, help="jumlah pesan syslog tiruan untuk skenario ingest (mis. 10000)")
     parser.add_argument("--ingest-devices", type=int, default=20)
     parser.add_argument("--flow", type=int, default=None, help="jumlah paket flow tiruan (v5) (mis. 10000)")
