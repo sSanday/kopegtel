@@ -1085,10 +1085,17 @@ operasional, dan tiga masalah kualitas. Semua ditangani:
   baru, sehingga `cooldown_seconds` per problem tidak menahan notifikasi
   berikutnya. Gerbang badai (`_storm_gate`, ≥ 5 problem berbeda dalam 60 detik)
   tidak menangkap pola ini karena jeda flapping umumnya > 60 detik. Alarm
-  tetap terkirim dan benar; usulan perbaikan (jendela re-notifikasi
-  per perangkat+jenis, mis. 15 menit) **belum diterapkan** karena akan
-  menyembunyikan siklus putus/pulih dan perlu penilaian Tim IT. Klasifikasi:
-  P2, bukan bug P0/P1; dicatat sebagai keterbatasan pilot.
+  tetap terkirim dan benar. Perbaikan diterapkan 15 Desember 2026 pada rc.2:
+  jendela re-notifikasi per perangkat+jenis (`notification_renotify_minutes`,
+  default 15 menit, `0` = nonaktif) menahan alarm kirim langsung berikutnya
+  untuk pasangan yang sama; percobaan yang tertahan dicatat
+  `action_log.status='skipped'`. Aturan eskalasi tidak terpengaruh, dan
+  pengiriman ulang problem yang sama setelah `cooldown_seconds` aturan ingest
+  tetap dikirim karena problem yang sedang diproses dikecualikan dari bukti.
+  Keterbatasan: dua link atau port fiber berbeda pada perangkat yang sama
+  berbagi satu jendela, sehingga alarm link kedua dapat tertahan; penilaian
+  Tim IT atas trade-off ini masih diperlukan. Klasifikasi: P2, bukan bug
+  P0/P1; dicatat sebagai keterbatasan pilot.
 - **Dua problem terbuka per 14 Des (bukan bug NMS).** Problem 407
   `mt_firmware_pending` (warning): firmware 3.33 berbeda dari paket 6.48.3.
   Problem 408 `mt_service_insecure` (high): API dan Winbox tanpa pembatasan

@@ -74,5 +74,18 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 - **Ship-gate:** 7 pemeriksaan FAIL (2 CRITICAL) semuanya false positive setelah triase; tidak ada CRITICAL nyata. Rincian bukti di `laporan/shipgate-20261215.md`.
 - **Verifikasi:** `pytest`, `pip-audit -r requirements.lock`, dan `pip check` dijalankan ulang 15 Desember 2026 sebelum tag.
 - **Catatan:** angka pilot 9 Desember di bagian atas tetap historis dan tidak boleh dicampur dengan snapshot 15 Desember. Laporan KP yang sudah ada masih memakai cutoff 9 Desember.
-- **Belum terverifikasi:** restart server port 5000 (menunggu persetujuan); penilaian alarm oleh Tim IT; foto dan data administratif lampiran.
+- **Restart:** server port 5000 sudah di-restart 15 Desember 2026 pukul 11.55 WIB (PID 8664/6228); `/healthz` mengembalikan `ok`, poller aktif, ketiga perangkat online, dan indeks `idx_checks_device_time` aktif.
+- **Belum terverifikasi:** penilaian alarm oleh Tim IT; foto dan data administratif lampiran.
 - **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini) dan `laporan/snapshot-pilot-20261215/manifest.json`.
+
+## Jendela re-notifikasi alarm dan verifikasi tag (15 Desember 2026)
+
+- **Selesai:** perbaikan alarm berulang saat flapping (poin 3) diterapkan di `main` dalam 4 commit: `6a6d72c` (setting), `446e7f0` (helper DB), `3bfa402` (gate dispatch), `e369eea` (changelog rc.2). Sembilan tes baru di `tests/test_alerts_renotify.py`.
+- **Perilaku:** alarm kirim langsung untuk pasangan perangkat+jenis yang sama ditekan selama `notification_renotify_minutes` (default 15, rentang 0-1440, `0` = nonaktif); percobaan yang tertahan dicatat `action_log.status='skipped'`. Aturan berbasis kebijakan eskalasi tidak terpengaruh. Hanya pengiriman `sent` yang dihitung; uji kirim (`problem_id` NULL) dan pengiriman gagal tidak menekan alarm.
+- **Bukti merah-hijau:** gate dilepas sementara → `test_second_problem_same_device_kind_is_suppressed` gagal (`assert 2 == 1`); gate dipulihkan → 9 lulus. Ledger: `.superpowers/sdd/2026-12-15-jendela-renotifikasi-alarm/progress.md`.
+- **Verifikasi suite:** `pytest -q` → **539 passed, 2 warnings** dalam 426 detik; log `logs/verify-2026-12-15-renotify-suite.log`. Naik 9 dari baseline 530.
+- **Tag rc.1:** masih annotated `v1.0.0-rc.1` di `4482fcd`; 4 commit rc.2 berada setelahnya. Tag belum di-push (`git ls-remote --tags origin v1.0.0-rc.1` kosong).
+- **Arsip snapshot:** `laporan/snapshot-pilot-20261215.zip` SHA-256 `8572a80dcc19265cdbc0b594e380f6758f49d3b10b4a9bc86b7b51858aea3e11`, cocok dengan `ARSIP-SHA256.txt`; tujuh berkas di `SHA256SUMS` semuanya cocok saat diverifikasi ulang dengan pembaca toleran CRLF. Catatan alat: `sha256sum -c` di Git Bash gagal karena `SHA256SUMS` ber-CRLF, bukan karena berkas rusak.
+- **Belum terverifikasi:** hasil review independen atas diff rc.2; push tag dan penyalinan arsip ke penyimpanan serah terima; apakah jalur problem baru → alarm produksi sudah terpicu lagi setelah restart 11.55; penilaian Tim IT atas kegunaan alarm.
+- **Langkah berikutnya:** selesaikan review, buat tag annotated `v1.0.0-rc.2`, lalu push kedua tag dan salin arsip setelah disetujui.
+- **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini), `docs/superpowers/specs/2026-12-15-jendela-renotifikasi-alarm-design.md`, dan `docs/superpowers/plans/2026-12-15-jendela-renotifikasi-alarm.md`.

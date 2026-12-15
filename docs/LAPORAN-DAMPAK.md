@@ -47,9 +47,10 @@
   cek gagal pertama; bila NMS sempat mati atau pindah jaringan, hasilnya
   `n/a` — bukan nol. Masalah fiber memakai `n/a` karena tidak didahului cek
   perangkat.
-- Latensi alert dihitung dari `action_log` produksi pertama untuk problem
-  dikurangi `started_at`; uji kanal tidak dihitung. Bila problem tidak
-  memicu alarm produksi, nilainya `n/a`.
+- Latensi alert dihitung dari `action_log` produksi pertama berstatus `sent`
+  untuk problem dikurangi `started_at`; uji kanal dan percobaan `failed` atau
+  `skipped` tidak dihitung. Bila problem tidak memicu alarm produksi, nilainya
+  `n/a`.
 - MTTR dihitung dari `resolved_at - started_at` untuk problem yang selesai.
 - Cakupan dihitung terhadap jam kerja Senin-Jumat (08:00-17:00). Hari kerja
   tanpa data tetap dihitung dalam penyebut; hari ini dihitung sampai waktu

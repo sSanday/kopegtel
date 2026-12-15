@@ -38,7 +38,10 @@ Buka tab **Aturan aksi**, lalu klik **Tambah aturan**.
 
 - Aturan ini mengirim untuk problem baru dengan severity `high`. Pada data pilot, `device_down` memiliki severity high; `high_latency` memiliki severity average, jadi belum ikut.
 - Jika ingin `high_latency` ikut, ubah keparahan minimum ke `Sedang`. Jumlah pesan akan bertambah.
-- Satu problem menghasilkan satu pesan. Jika ketiga perangkat turun bersamaan, admin bisa menerima tiga pesan. Ini bukan tiga gangguan terpisah.
+- Satu problem baru menghasilkan satu pesan. Jika ketiga perangkat turun bersamaan, admin bisa menerima tiga pesan. Ini bukan tiga gangguan terpisah.
+- Jika problem yang sama dikirim ulang oleh aturan ingest setelah `cooldown_seconds`, pesan dikirim lagi.
+- Untuk pasangan perangkat+jenis yang sama, alarm kirim langsung berikutnya ditahan selama `notification_renotify_minutes` (default 15 menit, `0` = nonaktif). Dengan begitu, flapping `device_down` tidak mengirim pesan setiap siklus. Aturan eskalasi tidak terpengaruh.
+- Keterbatasan: dua link atau port fiber berbeda pada perangkat yang sama dengan jenis problem sama berbagi satu jendela, sehingga alarm link kedua dapat tertahan.
 - Jika ada 5 problem atau lebih dalam 60 detik, aplikasi mengirim satu ringkasan `Badai notifikasi`, bukan pesan per problem. Ambang ini mengikuti setting `notification_storm_threshold`; jika belum diubah, nilai bawaannya 5.
 - Kanal maintenance dilewati otomatis.
 - Tidak ada pesan pemulihan; aturan hanya mengirim saat problem baru terbuka.

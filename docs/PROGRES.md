@@ -54,6 +54,9 @@ Diperbarui: 2026-11-15
   per langkah (`business_hours_only`).
 - Badai notifikasi: >N problem dalam 60 detik (`notification_storm_threshold`,
   default 5) digabung menjadi satu pesan ringkasan; sisanya ditahan 60 detik.
+- Jendela re-notifikasi: alarm kirim langsung untuk pasangan perangkat+jenis yang
+  sama ditahan `notification_renotify_minutes` (default 15 menit, `0` = nonaktif);
+  aturan eskalasi dan pengiriman ulang problem yang sama mengikuti aturannya sendiri.
 - Kontak pengguna: `users.email`, `users.telegram_chat_id` (hanya admin; eskalasi
   target pengguna memakai kanal Telegram/SMTP pertama yang aktif; "Uji kirim" tetap
   per kanal).
