@@ -1,0 +1,2 @@
+sha256  ../snapshot-pilot-20261215.zip
+8572a80dcc19265cdbc0b594e380f6758f49d3b10b4a9bc86b7b51858aea3e11  snapshot-pilot-20261215.zip

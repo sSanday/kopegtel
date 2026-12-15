@@ -1,0 +1,83 @@
+{
+  "name": "snapshot-pilot-20261215",
+  "created_at_wib": "2026-12-15T11:27:13+07:00",
+  "cutoff_wib": "2026-12-15T11:26:11+07:00",
+  "cutoff_note": "Data 15 Desember 2026 hanya tercatat sampai 11.26 WIB; periode berakhir pada cutoff, bukan 23.59.",
+  "period": {
+    "since": "2026-11-26",
+    "until": "2026-12-15",
+    "tz": "Asia/Jakarta"
+  },
+  "source_db": "nms-20261215-042627.db",
+  "backup_method": "SQLite backup API via backend/manage.py backup-db; integrity_check ok",
+  "report": "pilot-report-20261215-1127.md",
+  "csv": [
+    "cakupan-perangkat.csv",
+    "insiden.csv",
+    "prediksi.csv",
+    "alarm.csv"
+  ],
+  "summary": {
+    "devices_registered": 3,
+    "devices_monitored": 3,
+    "checks": 17550,
+    "online": 15380,
+    "degraded": 66,
+    "offline": 2104,
+    "maintenance": 0,
+    "online_pct": 87.6,
+    "coverage_hours": 64.1,
+    "expected_work_hours": 120.5,
+    "coverage_pct": 53.2,
+    "days_with_data": 16,
+    "problems_total": 393,
+    "problems_open": 5,
+    "problems_resolved": 388,
+    "problems_high": 328,
+    "problems_average": 64,
+    "problems_warning": 1,
+    "mttd_median_s": 0.0,
+    "mttd_samples": 365,
+    "alert_latency_median_s": 2.0,
+    "alert_latency_samples": 141,
+    "mttr_median_min": 1.0,
+    "mttr_mean_min": 41.3,
+    "alarms_production": 141,
+    "alarms_sent": 137,
+    "alarms_failed": 4,
+    "alarms_test": 1,
+    "fiber_predictions": 0
+  },
+  "files": {
+    "nms-20261215-042627.db": {
+      "bytes": 35110912,
+      "sha256": "52ee2761a12dde7c69b4ea709a99cac0b84a86b318464b4c8fc9707c446f4364"
+    },
+    "pilot-report-20261215-1127.md": {
+      "bytes": 72091,
+      "sha256": "4566fc155ec42b2cb18983395b1a4a2857f8c3b0940f8a0ce6d45c2417f3cf8e"
+    },
+    "cakupan-perangkat.csv": {
+      "bytes": 390,
+      "sha256": "fae14690e8595bd0c66643ae0b9f2c43284e7977bd797b91bc0430ff5d7b8e41"
+    },
+    "insiden.csv": {
+      "bytes": 56643,
+      "sha256": "f39e0964262800a922ab1da10864f7aeee42acb4af9ca3f011495598bd78ee79"
+    },
+    "prediksi.csv": {
+      "bytes": 130,
+      "sha256": "b983138d88972f190a96aaa97d17d70138884a2bd6b61f5dd377848ac54976d0"
+    },
+    "alarm.csv": {
+      "bytes": 15103,
+      "sha256": "6a27e1743cc267ee463ebe59b4aad3c90f3d9d9e06a120eb2311a2ad3bf0539c"
+    }
+  },
+  "notes": [
+    "Angka diambil dari laporan yang dihasilkan tools/pilot_report.py pada 2026-12-15 11.27 WIB.",
+    "Lima problem masih terbuka; tiga device_down pada 2026-12-15 10.28 WIB dan alarm Telegram-nya gagal terkirim.",
+    "Kolom Berguna? pada alarm belum diisi Tim IT; validasi alarm masih tertunda.",
+    "Prediksi fiber belum tersedia pada periode ini; bukan angka nol yang berarti aman."
+  ]
+}

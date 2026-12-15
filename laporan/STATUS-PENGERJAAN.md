@@ -63,3 +63,16 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 - **Klasifikasi temuan tersisa:** pengulangan alarm `device_down` saat flapping (39 dari 124 alarm, 22 klaster ≤10 menit) = **P2 dokumentasi** — semua alarm terkirim, tiap alarm milik problem berbeda, gerbang badai ≥5 problem/60 detik tidak menangkap jeda >60 detik; usulan jendela re-notifikasi per perangkat+jenis belum diterapkan karena perlu penilaian Tim IT. Dua problem terbuka (407 `mt_firmware_pending`, 408 `mt_service_insecure`) = temuan konfigurasi router untuk Tim IT, bukan bug NMS. Tidak ada P0/P1 tersisa.
 - **Langkah berikutnya:** dengan izin, restart server lalu ukur `/api/devices` pada DB pilot dan pastikan indeks baru terpasang; setelah itu masuk feature freeze 15 Desember.
 - **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini).
+
+## Feature freeze dan snapshot 15 Desember 2026
+
+- **Selesai:** seluruh perubahan dikomit dalam 15 commit pada 15 Desember 2026; `CHANGELOG.md` dibuat; audit ship-gate ditriase; snapshot pilot baru diambil dari salinan database read-only; tag `v1.0.0-rc.1` disiapkan.
+- **Snapshot:** `laporan/snapshot-pilot-20261215/` dibuat 15 Desember 2026 pukul 11.27 WIB dari backup `nms-20261215-042627.db` (SQLite backup API, `integrity_check: ok`). Data berlaku sampai 11.26 WIB; tanggal 15 Desember belum penuh.
+- **Angka snapshot baru (26 Nov-15 Des):** 17.550 pemeriksaan dari 3 perangkat; online 15.380 (87,6%), degraded 66, offline 2.104; 393 problem (328 high, 64 average, 1 warning), 5 terbuka dan 388 selesai; MTTD median 0,0 detik (365 sampel); latensi alarm median 2,0 detik (141 sampel); MTTR median 1,0 menit, rata-rata 41,3 menit; cakupan jam kerja 64,10 dari 120,5 jam (53,2%); 16 hari berdata.
+- **Alarm:** 141 alarm produksi (137 terkirim, 4 gagal), 1 uji kanal. Empat kegagalan terjadi 15 Desember pukul 10.28 WIB saat Telegram tidak terjangkau; bukan kegagalan logika alarm. Kolom "Berguna?" masih menunggu Tim IT.
+- **Fiber:** 0 prediksi pada periode ini; bukan angka nol yang berarti aman.
+- **Ship-gate:** 7 pemeriksaan FAIL (2 CRITICAL) semuanya false positive setelah triase; tidak ada CRITICAL nyata. Rincian bukti di `laporan/shipgate-20261215.md`.
+- **Verifikasi:** `pytest`, `pip-audit -r requirements.lock`, dan `pip check` dijalankan ulang 15 Desember 2026 sebelum tag.
+- **Catatan:** angka pilot 9 Desember di bagian atas tetap historis dan tidak boleh dicampur dengan snapshot 15 Desember. Laporan KP yang sudah ada masih memakai cutoff 9 Desember.
+- **Belum terverifikasi:** restart server port 5000 (menunggu persetujuan); penilaian alarm oleh Tim IT; foto dan data administratif lampiran.
+- **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini) dan `laporan/snapshot-pilot-20261215/manifest.json`.

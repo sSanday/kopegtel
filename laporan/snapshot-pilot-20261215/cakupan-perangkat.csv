@@ -1,0 +1,4 @@
+device_id,name,ip,checks,checks_non_maintenance,online,degraded,offline,online_pct,first_seen,last_seen
+6,Mikrotik Utama,192.168.30.1,5807,5807,5036,20,751,86.7,2026-11-26 10:09:25,2026-12-15 11:25:34
+8,ONT Utama,192.168.1.1,5872,5872,5073,20,779,86.4,2026-11-26 10:09:21,2026-12-15 11:26:11
+9,Kopegtel Web,101.50.1.86,5871,5871,5271,26,574,89.8,2026-11-26 10:09:20,2026-12-15 11:26:11

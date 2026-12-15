@@ -30,3 +30,6 @@ opencode.json
 
 # Skrip audit sementara
 tools/_audit_check_*.py
+
+# Arsip snapshot pilot (database dan zip besar)
+laporan/snapshot-pilot-*.zip
