@@ -398,6 +398,13 @@
         button.classList.toggle("is-active", on);
         button.tabIndex = on ? 0 : -1;
       });
+      // Pastikan tab aktif terlihat saat halaman dibuka lewat tautan langsung.
+      if (active) {
+        const barRect = bar.getBoundingClientRect();
+        const tabRect = active.getBoundingClientRect();
+        if (tabRect.left < barRect.left) bar.scrollLeft -= barRect.left - tabRect.left + 8;
+        else if (tabRect.right > barRect.right) bar.scrollLeft += tabRect.right - barRect.right + 8;
+      }
       if (pendingFocus) {
         const target = pendingFocus;
         pendingFocus = null;

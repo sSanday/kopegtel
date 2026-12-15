@@ -50,6 +50,14 @@
     $("view-title").textContent = meta.title;
     $("view-desc").textContent = meta.desc;
     window.NMSFormat.setDocumentTitle(meta.title, "Kejadian");
+    const activeTab = tabButtons.find((button) => button.dataset.tab === currentTab);
+    if (activeTab) {
+      const bar = activeTab.parentElement;
+      const barRect = bar.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      if (tabRect.left < barRect.left) bar.scrollLeft -= barRect.left - tabRect.left + 8;
+      else if (tabRect.right > barRect.right) bar.scrollLeft += tabRect.right - barRect.right + 8;
+    }
     if (currentTab === "syslog") loadSyslog();
     if (currentTab === "traps") loadTraps();
     if (currentTab === "rules") loadRules();

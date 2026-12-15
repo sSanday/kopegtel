@@ -25,6 +25,18 @@
   const dashboardRetry = document.getElementById("dashboard-retry");
   const deviceRows = document.getElementById("device-rows");
   const activityList = document.getElementById("activity-list");
+  const pollerPanel = document.getElementById("poller-panel");
+  const pollerBody = document.getElementById("poller-body");
+  const pollerFacts = document.getElementById("poller-facts");
+  const pollerState = document.getElementById("poller-state");
+  const pollerWorkers = document.getElementById("poller-workers");
+  const pollerInterval = document.getElementById("poller-interval");
+  const pollerLast = document.getElementById("poller-last");
+  const pollerError = document.getElementById("poller-error");
+  const pollerErrorState = document.getElementById("poller-error-state");
+  const pollerErrorText = document.getElementById("poller-error-text");
+  const pollerRetry = document.getElementById("poller-retry");
+  let pollerLoading = false;
 
   const STATUS_WEIGHT = { offline: 0, unknown: 1, maintenance: 2, degraded: 3, online: 4 };
   const DASHBOARD_ROWS = 8;
@@ -222,29 +234,80 @@
     }
   }
 
+  // Ambang yang sama dengan /healthz: heartbeat poller dianggap segar < 90 detik.
+  const POLLER_STALE_SECONDS = 90;
+
+  function setPollerState(label, modifier) {
+    if (!pollerState) return;
+    if (pollerState.textContent !== label) pollerState.textContent = label;
+    pollerState.className = `status ${modifier}`;
+  }
+
+  function showPollerError(message) {
+    if (pollerFacts) pollerFacts.hidden = true;
+    if (pollerErrorState) pollerErrorState.hidden = false;
+    if (pollerErrorText) pollerErrorText.textContent = message;
+    setPollerState("Tidak tersedia", "status--down");
+  }
+
   async function loadPollerStatus() {
-    const panel = document.getElementById("poller-panel");
-    if (!panel) return;
+    if (!pollerPanel || pollerLoading) return;
     const me = window.__nmsMe || {};
     if (me.role !== "admin" && me.role !== "operator") {
-      panel.hidden = true;
+      pollerPanel.hidden = true;
       return;
     }
+
+    // Tampilkan status "Memuat" hanya saat panel pertama kali muncul atau
+    // saat mencoba lagi setelah galat; refresh latar tidak boleh berkedip.
+    const showLoading = pollerPanel.hidden || (pollerErrorState && !pollerErrorState.hidden);
+    pollerLoading = true;
+    pollerPanel.hidden = false;
+    if (showLoading) {
+      setPollerState("Memuat", "status--idle");
+      if (pollerBody) pollerBody.setAttribute("aria-busy", "true");
+      if (pollerFacts) pollerFacts.hidden = false;
+      if (pollerErrorState) pollerErrorState.hidden = true;
+      if (pollerRetry) pollerRetry.disabled = true;
+    }
+
     try {
       const s = await window.apiFetch("/api/poller/status");
-      document.getElementById("poller-workers").textContent = String(s.workers);
-      document.getElementById("poller-interval").textContent = `${s.interval} dtk`;
-      document.getElementById("poller-last").textContent = s.last_check_at ? timeAgo(s.last_check_at) : "Belum ada";
-      document.getElementById("poller-error").textContent = s.last_error || "Tidak ada";
-      panel.hidden = false;
-    } catch {
-      panel.hidden = true;
+      pollerWorkers.textContent = String(s.workers);
+      pollerInterval.textContent = `${s.interval} dtk`;
+      if (s.last_check_at) {
+        pollerLast.textContent = timeAgo(s.last_check_at);
+        pollerLast.dateTime = s.last_check_at;
+      } else {
+        pollerLast.textContent = "Belum ada";
+        pollerLast.removeAttribute("datetime");
+      }
+      pollerError.textContent = s.last_error || "Tidak ada";
+
+      const heartbeat = s.heartbeat == null ? NaN : Number(s.heartbeat);
+      if (!Number.isFinite(heartbeat)) {
+        setPollerState("Tidak berjalan", "status--idle");
+      } else if (Date.now() / 1000 - heartbeat > POLLER_STALE_SECONDS) {
+        setPollerState("Terhenti", "status--down");
+      } else {
+        setPollerState("Berjalan", "status--ok");
+      }
+    } catch (error) {
+      const message = (error && error.message) || "Tidak dapat menghubungi server.";
+      showPollerError(`Status poller tidak tersedia. ${message}`);
+    } finally {
+      pollerLoading = false;
+      if (pollerBody) pollerBody.setAttribute("aria-busy", "false");
+      if (pollerRetry) pollerRetry.disabled = false;
     }
   }
 
   whenReady(() => {
     document.getElementById("dash-add-first")?.addEventListener("click", () => window.openDeviceForm());
     loadPollerStatus();
+    if (pollerRetry) {
+      pollerRetry.addEventListener("click", () => loadPollerStatus());
+    }
     if (dashboardRetry) {
       dashboardRetry.addEventListener("click", async () => {
         dashboardRetry.disabled = true;
@@ -259,8 +322,12 @@
     window.addEventListener("nms:devices-changed", () => {
       window.NMSStore.invalidate();
       refresh();
+      loadPollerStatus();
     });
     refresh();
-    window.NMSStore.startAutoRefresh(refresh, 15000);
+    window.NMSStore.startAutoRefresh(() => {
+      refresh();
+      loadPollerStatus();
+    }, 15000);
   });
 })();

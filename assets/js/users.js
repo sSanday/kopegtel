@@ -109,6 +109,7 @@
       const data = await window.apiFetch("/api/users");
       usersCache = data.users || [];
     } catch (error) {
+      userCount.textContent = "Gagal memuat pengguna.";
       userRows.innerHTML = `<tr class="empty-row"><td colspan="6">Gagal memuat pengguna: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }

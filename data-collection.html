@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0c0609" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/img/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=3" />
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=28" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=4" />
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=46" />
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -21,9 +21,8 @@
     <main class="main" id="konten">
       <header class="topbar">
         <div>
-          <p class="topbar__eyebrow">Pengumpulan Data</p>
           <h1 class="topbar__title" id="view-title">Grup Host</h1>
-          <p class="topbar__sub"><span id="view-desc">Kelompok logis host untuk filter dan pemeliharaan.</span> · <span id="today">Memuat tanggal…</span></p>
+          <p class="topbar__sub"><span id="view-desc">Kelompok logis host untuk filter dan pemeliharaan.</span><span class="topbar__date" id="today">Memuat tanggal…</span></p>
         </div>
         <div class="topbar__actions">
           <button class="btn btn--ghost" id="refresh" type="button">
@@ -123,10 +122,10 @@
                 <tr>
                   <th scope="col">Tipe</th>
                   <th scope="col">Interval (dtk)</th>
-                  <th scope="col">CPU peringatan/kritis %</th>
-                  <th scope="col">Memori peringatan/kritis %</th>
-                  <th scope="col">Penyimpanan peringatan/kritis %</th>
-                  <th scope="col">Suhu peringatan/kritis °C</th>
+                  <th scope="col" class="th--sentence">CPU peringatan/kritis %</th>
+                  <th scope="col" class="th--sentence">Memori peringatan/kritis %</th>
+                  <th scope="col" class="th--sentence">Penyimpanan peringatan/kritis %</th>
+                  <th scope="col" class="th--sentence">Suhu peringatan/kritis °C</th>
                   <th scope="col">Aksi</th>
                 </tr>
               </thead>
@@ -337,8 +336,8 @@
   <script src="assets/js/format.js?v=4" defer></script>
   <script src="assets/js/api.js?v=1" defer></script>
   <script src="assets/js/store.js?v=2" defer></script>
-  <script src="assets/js/nav.js?v=17" defer></script>
-  <script src="assets/js/shell.js?v=1" defer></script>
+  <script src="assets/js/nav.js?v=19" defer></script>
+  <script src="assets/js/shell.js?v=3" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
   <script src="assets/js/device-form.js?v=5" defer></script>
   <script src="assets/js/data-collection.js?v=8" defer></script>

@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0c0609" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/img/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=3" />
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=28" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=4" />
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=46" />
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -21,9 +21,8 @@
     <main class="main" id="konten">
       <header class="topbar">
         <div>
-          <p class="topbar__eyebrow">Laporan</p>
           <h1 class="topbar__title" id="view-title">Informasi sistem</h1>
-          <p class="topbar__sub"><span id="view-desc">Versi, waktu aktif, ukuran basis data, dan status poller.</span> · <span id="today">Memuat tanggal…</span></p>
+          <p class="topbar__sub"><span id="view-desc">Versi, waktu aktif, ukuran basis data, dan status poller.</span><span class="topbar__date" id="today">Memuat tanggal…</span></p>
         </div>
         <div class="topbar__actions">
           <button class="btn btn--ghost" id="refresh" type="button">
@@ -164,7 +163,7 @@
           <div class="panel__head panel__head--stack">
             <div>
               <h2 class="panel__title" id="fiber-report-title">Laporan redaman fiber</h2>
-              <p class="panel__sub">Link dengan margin terendah dan link yang memburuk · redaman = Tx − Rx (rata-rata 3 pembacaan terakhir)</p>
+              <p class="panel__sub">Margin terendah atau memburuk. Redaman = Tx − Rx (rata-rata 3 bacaan).</p>
             </div>
             <div class="filters">
               <a class="btn btn--ghost" id="fiber-report-csv" href="/api/reports/fiber-attenuation.csv">Unduh CSV</a>
@@ -282,7 +281,7 @@
           <div class="panel__head panel__head--stack">
             <div>
               <h2 class="panel__title" id="action-log-title">Log aksi</h2>
-              <p class="panel__sub">Hasil pengiriman notifikasi (terkirim / gagal / dilewati), dengan percobaan ulang 3×</p>
+              <p class="panel__sub">Hasil pengiriman notifikasi, dengan percobaan ulang 3 kali.</p>
             </div>
             <div class="filters">
               <label class="field">
@@ -321,10 +320,10 @@
   <script src="assets/js/format.js?v=4" defer></script>
   <script src="assets/js/api.js?v=1" defer></script>
   <script src="assets/js/store.js?v=2" defer></script>
-  <script src="assets/js/nav.js?v=17" defer></script>
-  <script src="assets/js/shell.js?v=1" defer></script>
+  <script src="assets/js/nav.js?v=19" defer></script>
+  <script src="assets/js/shell.js?v=3" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
   <script src="assets/js/device-form.js?v=5" defer></script>
-  <script src="assets/js/reports.js?v=9" defer></script>
+  <script src="assets/js/reports.js?v=11" defer></script>
 </body>
 </html>

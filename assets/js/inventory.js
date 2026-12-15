@@ -472,7 +472,8 @@
     const tier = chipClassFor(value, warn, crit);
     valueEl.textContent = value == null ? "-" : value.toFixed(0);
     if (barEl) {
-      barEl.style.width = `${Math.max(0, Math.min(100, value ?? 0))}%`;
+      const pct = Math.max(0, Math.min(100, value ?? 0));
+      barEl.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
       barEl.className = tier.bar;
     }
     if (chipEl) {

@@ -124,7 +124,7 @@
   function renderRules() {
     ruleCount.textContent = `${rulesCache.length} aturan terdaftar`;
     if (rulesCache.length === 0) {
-      ruleRows.innerHTML = '<tr class="empty-row"><td colspan="8">Belum ada aturan aksi. Tambahkan aturan pertama agar masalah terbuka memicu notifikasi.</td></tr>';
+      ruleRows.innerHTML = '<tr class="empty-row"><td colspan="8">Belum ada aturan aksi. Tambahkan satu aturan untuk mengirim notifikasi.</td></tr>';
       return;
     }
     ruleRows.innerHTML = rulesCache
@@ -151,6 +151,7 @@
       const data = await window.apiFetch("/api/rules");
       rulesCache = data.rules || [];
     } catch (error) {
+      ruleCount.textContent = "Gagal memuat aturan.";
       ruleRows.innerHTML = `<tr class="empty-row"><td colspan="8">Gagal memuat aturan: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }
@@ -270,6 +271,7 @@
       const data = await window.apiFetch("/api/templates");
       templatesState = data.templates || [];
     } catch (error) {
+      templateCount.textContent = "Gagal memuat template.";
       templateRows.innerHTML = `<tr class="empty-row"><td colspan="3">Gagal memuat template: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }
@@ -398,6 +400,7 @@
       const data = await window.apiFetch("/api/channels");
       channelsState = data.channels || [];
     } catch (error) {
+      channelCount.textContent = "Gagal memuat kanal.";
       channelRows.innerHTML = `<tr class="empty-row"><td colspan="6">Gagal memuat kanal: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }
@@ -713,6 +716,7 @@
       policiesState = data.policies || [];
       policiesCache = policiesState;
     } catch (error) {
+      escalationCount.textContent = "Gagal memuat kebijakan.";
       escalationRows.innerHTML = `<tr class="empty-row"><td colspan="6">Gagal memuat kebijakan: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }

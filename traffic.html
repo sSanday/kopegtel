@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0c0609" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/img/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=3" />
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=28" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=4" />
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=46" />
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -19,9 +19,8 @@
     <main class="main" id="konten">
       <header class="topbar">
         <div>
-          <p class="topbar__eyebrow">Lalu lintas</p>
           <h1 class="topbar__title" id="view-title">Ringkasan</h1>
-          <p class="topbar__sub"><span id="view-desc">Total trafik per eksporter dan trafik teratas.</span> · <span id="today">Memuat tanggal.</span></p>
+          <p class="topbar__sub"><span id="view-desc">Total trafik per eksporter dan trafik teratas.</span><span class="topbar__date" id="today">Memuat tanggal.</span></p>
         </div>
         <div class="topbar__actions">
           <button class="btn btn--ghost" id="refresh" type="button">
@@ -100,7 +99,7 @@
                 <li>Aktifkan <strong>NetFlow UDP</strong> (port 2055) atau <strong>IPFIX UDP</strong> (port 4739) di <a href="administration.html#ingest">Administrasi → Penerima kejadian</a>.</li>
                 <li>Arahkan target traffic-flow RouterOS ke alamat server NMS.</li>
               </ol>
-              <pre class="code-block"><code>/ip traffic-flow set enabled=yes cache-active-flow-timeout=01:00:00
+              <pre class="code-block code-block--wrap"><code>/ip traffic-flow set enabled=yes cache-active-flow-timeout=01:00:00
 /ip traffic-flow target add address=IP-NMS:2055 version=9</code></pre>
               <p class="setup-guide__note">Contoh perintah, sesuaikan alamatnya dan verifikasi pada versi RouterOS Anda.</p>
             </details>
@@ -237,7 +236,7 @@
                 <li>Aktifkan <strong>penerima NetFlow/IPFIX</strong> di Administrasi → Penerima kejadian (UDP <code>2055</code> atau <code>4739</code>).</li>
                 <li>Arahkan <strong>traffic-flow</strong> RouterOS ke alamat server NMS.</li>
               </ol>
-              <pre class="code-block"><code>/ip traffic-flow set enabled=yes cache-active-flow-timeout=01:00:00
+              <pre class="code-block code-block--wrap"><code>/ip traffic-flow set enabled=yes cache-active-flow-timeout=01:00:00
 /ip traffic-flow target add address=IP-NMS:2055 version=9</code></pre>
               <p class="setup-guide__note">Contoh perintah. Sesuaikan alamat server dan versi RouterOS Anda.</p>
             </div>
@@ -302,7 +301,7 @@
           <div class="table-wrap">
             <table class="mon-table">
               <caption class="sr-only">Status penerima flow.</caption>
-              <thead><tr><th scope="col">Penerima</th><th scope="col">Status</th><th scope="col">Alamat</th><th scope="col">Paket terakhir</th><th scope="col" class="num">Aliran (diterima)</th><th scope="col" class="num">Byte</th><th scope="col">Dibuang (asing/laju/tidak valid/template)</th><th scope="col" class="num">Template</th></tr></thead>
+              <thead><tr><th scope="col">Penerima</th><th scope="col">Status</th><th scope="col">Alamat</th><th scope="col">Paket terakhir</th><th scope="col" class="num">Aliran (diterima)</th><th scope="col" class="num">Byte</th><th scope="col" class="th--sentence">Dibuang (asing/laju/tidak valid/template)</th><th scope="col" class="num">Template</th></tr></thead>
               <tbody id="flow-status-rows">
                 <tr class="table-state"><td colspan="8"><span class="table-state__spinner" aria-hidden="true"></span>Memuat status eksporter…</td></tr>
               </tbody>
@@ -325,9 +324,9 @@
   <script src="assets/js/format.js?v=4" defer></script>
   <script src="assets/js/api.js?v=1" defer></script>
   <script src="assets/js/store.js?v=2" defer></script>
-  <script src="assets/js/nav.js?v=17" defer></script>
-  <script src="assets/js/shell.js?v=1" defer></script>
+  <script src="assets/js/nav.js?v=19" defer></script>
+  <script src="assets/js/shell.js?v=3" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
-  <script src="assets/js/traffic.js?v=11" defer></script>
+  <script src="assets/js/traffic.js?v=13" defer></script>
 </body>
 </html>

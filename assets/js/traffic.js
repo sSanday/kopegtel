@@ -50,6 +50,14 @@
     $("view-title").textContent = meta.title;
     $("view-desc").textContent = meta.desc;
     window.NMSFormat.setDocumentTitle(meta.title, "Lalu lintas");
+    const activeTab = tabButtons.find((button) => button.dataset.tab === currentTab);
+    if (activeTab) {
+      const bar = activeTab.parentElement;
+      const barRect = bar.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      if (tabRect.left < barRect.left) bar.scrollLeft -= barRect.left - tabRect.left + 8;
+      else if (tabRect.right > barRect.right) bar.scrollLeft += tabRect.right - barRect.right + 8;
+    }
     if (currentTab === "summary") loadSummary();
     if (currentTab === "talkers") loadTalkers();
     if (currentTab === "apps") loadApps();
@@ -124,13 +132,16 @@
       return;
     }
     const max = Math.max(...rows.map((row) => Number(row.bytes) || 0), 1);
-    container.innerHTML = rows.map((row, index) => `
+    container.innerHTML = rows.map((row, index) => {
+      const pct = Math.max(2, Math.round((100 * (Number(row.bytes) || 0)) / max));
+      return `
       <div class="flow-bar">
         <span class="flow-bar__rank">${String(index + 1).padStart(2, "0")}</span>
         <span class="flow-bar__label mono" title="${escapeHtml(row.key)}">${escapeHtml(row.key)}</span>
-        <span class="flow-bar__track" aria-hidden="true"><span class="flow-bar__fill" style="width: ${Math.max(2, Math.round(100 * (Number(row.bytes) || 0) / max))}%"></span></span>
+        <span class="flow-bar__track" aria-hidden="true"><span class="flow-bar__fill" style="transform: scaleX(${(pct / 100).toFixed(3)})"></span></span>
         <span class="flow-bar__value mono">${formatBytes(Number(row.bytes) || 0)}</span>
-      </div>`).join("");
+      </div>`;
+    }).join("");
   }
 
   function renderBarsError(containerId, message) {

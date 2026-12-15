@@ -350,6 +350,19 @@
 
   const auditState = { page: 1, pages: 1, limit: 15 };
 
+  function auditSummaryText(entry) {
+    const summary = String(entry.summary || "");
+    if (entry.action === "db.backup") {
+      const match = summary.match(
+        /^Backup online tersimpan: (.+?) \((\d+) byte\); dihapus (\d+) berkas lama$/
+      );
+      if (match) {
+        return `Backup database ${match[1]} · ${formatBytes(Number(match[2]))} · ${match[3]} lama dihapus`;
+      }
+    }
+    return summary;
+  }
+
   async function loadAuditLog(resetPage) {
     if (resetPage) auditState.page = 1;
     const params = new URLSearchParams({ limit: String(auditState.limit), offset: String((auditState.page - 1) * auditState.limit) });
@@ -378,7 +391,7 @@
           `<td class="mono">${escapeHtml(entry.ip)}</td>` +
           `<td class="mono">${escapeHtml(entry.action)}</td>` +
           `<td class="mono">${escapeHtml(entry.object)}</td>` +
-          `<td>${escapeHtml(entry.summary)}</td>` +
+          `<td><span class="log-summary">${escapeHtml(auditSummaryText(entry))}</span></td>` +
           `</tr>`
         ))
         .join("");
@@ -405,6 +418,36 @@
     skipped: { label: "Dilewati", cls: "status status--idle" },
   };
 
+  const ACTION_DETAIL_HINTS = [
+    [/CERTIFICATE_VERIFY_FAILED|self-signed certificate/i, "sertifikat Telegram tidak tepercaya"],
+    [/UNEXPECTED_EOF_WHILE_READING|EOF occurred/i, "koneksi TLS terputus"],
+    [/WinError 10054|forcibly closed/i, "koneksi ditutup paksa oleh server"],
+    [/ConnectionRefused|Connection refused/i, "koneksi ditolak"],
+    [/timed out|TimeoutError/i, "koneksi melewati batas waktu"],
+  ];
+
+  function actionDetailParts(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return { summary: "-", raw: "" };
+    const isTechnical = /^(Uji kirim:|Gagal menghubungi|Terkirim ke)/i.test(raw);
+    if (!isTechnical) return { summary: raw, raw: "" };
+    const isTest = /^Uji kirim:/i.test(raw);
+    let body = raw.replace(/^Uji kirim:\s*/i, "").trim();
+    const attemptsMatch = body.match(/\s*\(percobaan (\d+)x?\)\s*$/i);
+    const attempts = attemptsMatch ? Number(attemptsMatch[1]) : 0;
+    if (attemptsMatch) body = body.slice(0, attemptsMatch.index).trim();
+    const retried = attempts > 1 ? ` setelah ${attempts} percobaan` : "";
+    if (/^Terkirim ke Telegram\.?$/i.test(body)) {
+      return { summary: isTest ? "Uji kirim berhasil." : "Terkirim ke Telegram.", raw: "" };
+    }
+    for (const [pattern, hint] of ACTION_DETAIL_HINTS) {
+      if (pattern.test(body)) {
+        return { summary: `${isTest ? "Uji kirim gagal" : "Gagal"}: ${hint}${retried}.`, raw };
+      }
+    }
+    return { summary: raw, raw: "" };
+  }
+
   async function loadActionLog() {
     const params = new URLSearchParams({ limit: "100" });
     if (actionLogStatus.value) params.set("status", actionLogStatus.value);
@@ -417,12 +460,17 @@
     }
     const entries = data.entries || [];
     if (entries.length === 0) {
-      actionLogRows.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada pengiriman notifikasi. Atur aturan aksi di halaman Notifikasi agar pengiriman tercatat.</td></tr>';
+      actionLogRows.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada pengiriman notifikasi. Atur aturan aksi di halaman Notifikasi.</td></tr>';
       return;
     }
     actionLogRows.innerHTML = entries
       .map((entry) => {
         const status = ACTION_STATUS[entry.status] || { label: entry.status, cls: "status status--idle" };
+        const detail = actionDetailParts(entry.detail);
+        const detailHtml = detail.raw
+          ? `<span class="log-detail__summary">${escapeHtml(detail.summary)}</span>` +
+            `<details class="log-detail__raw"><summary>Detail teknis</summary><code>${escapeHtml(detail.raw)}</code></details>`
+          : `<span class="log-detail__summary">${escapeHtml(detail.summary)}</span>`;
         return (
           `<tr>` +
           `<td class="mono">${escapeHtml(formatDateTime(entry.ts))}</td>` +
@@ -430,7 +478,7 @@
           `<td>${escapeHtml(entry.channel_name ? `${entry.channel_name} (${entry.channel_type || ""})` : "-")}</td>` +
           `<td>${escapeHtml(entry.device_name || "-")}</td>` +
           `<td><span class="${status.cls}">${escapeHtml(status.label)}</span></td>` +
-          `<td>${escapeHtml(entry.detail)}</td>` +
+          `<td class="log-detail">${detailHtml}</td>` +
           `</tr>`
         );
       })

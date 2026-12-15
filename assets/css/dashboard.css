@@ -30,6 +30,7 @@
 
 html {
   height: 100%;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -90,11 +91,11 @@ select:disabled,
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
-  transition: top 0.18s var(--ease);
+  transition: transform 0.18s var(--ease);
 }
 
 .skip-link:focus {
-  top: 1rem;
+  transform: translateY(5rem);
 }
 } /* @layer base */
 
@@ -289,7 +290,7 @@ body.sheet-open {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
@@ -469,7 +470,7 @@ body.sheet-open {
 }
 
 .user__role {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -533,15 +534,6 @@ body.sheet-open {
   backdrop-filter: blur(14px);
 }
 
-.topbar__eyebrow {
-  margin: 0 0 0.2rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
 .topbar__title {
   margin: 0;
   font-size: 1.45rem;
@@ -550,9 +542,17 @@ body.sheet-open {
 }
 
 .topbar__sub {
+  max-width: 72ch;
   margin: 0.3rem 0 0;
   font-size: 0.86rem;
   color: var(--muted);
+}
+
+.topbar__date {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
 }
 
 .clock {
@@ -593,7 +593,7 @@ body.sheet-open {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 6%, transparent);
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -621,8 +621,8 @@ body.sheet-open {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  height: 38px;
-  padding: 0 0.9rem;
+  min-height: 38px;
+  padding: 0.5rem 0.9rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--panel);
@@ -704,7 +704,7 @@ body.sheet-open {
 
 .stat__label {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -721,12 +721,12 @@ body.sheet-open {
 
 .stat__meta {
   margin: 0.3rem 0 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
 .stat__meta b {
-  color: var(--ok);
+  color: var(--ink-soft);
   font-weight: 600;
 }
 
@@ -773,14 +773,105 @@ body.sheet-open {
 }
 
 .panel__sub {
+  max-width: 62ch;
   margin: 0.18rem 0 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--muted);
 }
 
 .panel__hint {
-  font-size: 0.72rem;
+  max-width: 68ch;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--muted);
+}
+
+/* Status poller: satu strip, bukan kartu di dalam kartu. */
+
+.poller__facts {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.15fr)
+    minmax(0, 1.45fr);
+  margin: 0;
+}
+
+.poller__fact {
+  min-width: 0;
+  padding: 0.9rem 1.15rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+.poller__fact:first-child {
+  border-inline-start: 0;
+}
+
+.poller__label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.poller__value {
+  margin: 0.3rem 0 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.poller__value--text {
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.poller__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.15rem;
+}
+
+.poller__error p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .poller__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .poller__fact:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  .poller__fact:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 520px) {
+  .poller__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .poller__fact {
+    border-inline-start: 0;
+  }
+
+  .poller__fact + .poller__fact {
+    border-top: 1px solid var(--line);
+  }
 }
 
 .table-wrap {
@@ -796,13 +887,20 @@ table {
 th {
   padding: 12px 16px;
   text-align: left;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
   background: var(--surface-1);
   white-space: nowrap;
+}
+
+/* Header penjelas yang panjang tetap sentence case: deretan kapital panjang
+   sulit dipindai dan terbaca seperti satu blok. Label pendek tetap kapital. */
+th.th--sentence {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 td {
@@ -821,14 +919,19 @@ td strong {
   font-weight: 600;
 }
 
+/* Status pill: teks netral, warna status hanya di titik dan tint tipis.
+   Teks berwarna terang di latar gelap terbaca seperti neon. */
 .status {
+  --status-color: var(--idle);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.22rem 0.6rem;
   border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent);
-  font-size: 0.72rem;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--status-color) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-color) 18%, var(--line));
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -837,22 +940,23 @@ td strong {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--status-color);
 }
 
 .status--ok {
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  --status-color: var(--ok);
 }
 
 .status--warn {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  --status-color: var(--warn);
 }
 
 .status--down {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  --status-color: var(--danger);
+}
+
+.status--idle {
+  --status-color: var(--idle);
 }
 
 /* Activity ------------------------------------------------- */
@@ -908,7 +1012,7 @@ td strong {
 .activity__body time {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1013,6 +1117,34 @@ td strong {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.filters > :is(select, input:not([type="checkbox"]):not([type="radio"])) {
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
+.filters > select {
+  appearance: none;
+  min-width: 120px;
+  padding-right: 1.9rem;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 14px;
+  cursor: pointer;
+}
+
+.filters > :is(select, input):focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .field {
@@ -1136,6 +1268,56 @@ td strong {
   font-variant-numeric: tabular-nums;
 }
 
+/* Kontrol di dalam tabel (penerima kejadian, langkah eskalasi). */
+#ingest-receiver-rows :is(.ingest-port, .ingest-bind),
+#esc-step-rows :is(.esc-step-delay, .esc-step-type, .esc-step-target) {
+  height: 34px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.78rem;
+  outline: none;
+}
+
+#ingest-receiver-rows :is(.ingest-port, .ingest-bind):focus,
+#esc-step-rows :is(.esc-step-delay, .esc-step-type, .esc-step-target):focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#ingest-receiver-rows .ingest-port {
+  width: 84px;
+  text-align: right;
+}
+
+#ingest-receiver-rows .ingest-bind {
+  width: 132px;
+}
+
+#esc-step-rows .esc-step-delay {
+  width: 84px;
+  text-align: right;
+}
+
+#ingest-receiver-rows input[type="checkbox"],
+#esc-step-rows input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+#ingest-receiver-rows label.panel__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  cursor: pointer;
+}
+
 .flow-rank {
   width: 3rem;
   color: var(--muted);
@@ -1146,7 +1328,7 @@ td strong {
   display: block;
   margin-top: 0.12rem;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 400;
   white-space: normal;
 }
@@ -1166,7 +1348,7 @@ td strong {
 
 .cell-stack > span {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 400;
   white-space: normal;
 }
@@ -1183,7 +1365,7 @@ td strong {
   gap: 0.35rem;
   padding: 0.24rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1235,7 +1417,7 @@ td strong {
   background: color-mix(in srgb, var(--warn) 10%, transparent);
   color: var(--warn);
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1262,10 +1444,14 @@ td strong {
   cursor: not-allowed;
 }
 
+/* Persentase ketersediaan: angka tetap netral, warna status hanya di titik.
+   Teks status berwarna terang di latar gelap terbaca seperti neon. */
 .avail {
+  --avail-color: var(--idle);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  color: var(--ink-soft);
   font-size: 0.78rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1276,19 +1462,19 @@ td strong {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--avail-color);
 }
 
 .avail--ok {
-  color: var(--ok);
+  --avail-color: var(--ok);
 }
 
 .avail--warn {
-  color: var(--warn);
+  --avail-color: var(--warn);
 }
 
 .avail--down {
-  color: var(--danger);
+  --avail-color: var(--danger);
 }
 
 .progress {
@@ -1308,33 +1494,37 @@ td strong {
   background: var(--accent-fill-a);
 }
 
-.empty-row td {
+/* Tabel kosong menjadi empty state, bukan tabel lebar berisi satu sel. */
+.table-wrap table:has(tbody tr.empty-row) {
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 72ch);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.table-wrap table:has(tbody tr.empty-row) thead {
+  display: none;
+}
+
+.table-wrap table:has(tbody tr.empty-row) tbody,
+.table-wrap table:has(tbody tr.empty-row) tr,
+.table-wrap table:has(tbody tr.empty-row) td {
+  display: block;
+  width: auto;
+  min-width: 0;
+}
+
+.table-wrap table:has(tbody tr.empty-row) td {
+  max-width: 72ch;
   padding: 2.25rem 1.15rem;
+  border-top: 0;
   color: var(--muted);
   text-align: center;
   white-space: normal;
 }
 
-/* Di layar sempit tabel lebar membuat pesan tengah tak terlihat. */
 @media (max-width: 640px) {
-  .table-wrap table:has(tbody tr.empty-row) {
-    display: block;
-    width: auto;
-    min-width: 0;
-  }
-
-  .table-wrap table:has(tbody tr.empty-row) thead {
-    display: none;
-  }
-
-  .table-wrap table:has(tbody tr.empty-row) tbody,
-  .table-wrap table:has(tbody tr.empty-row) tr,
-  .table-wrap table:has(tbody tr.empty-row) td {
-    display: block;
-    width: auto;
-    min-width: 0;
-  }
-
   .table-wrap table:has(tbody tr.empty-row) td {
     padding: 1.25rem 1rem;
     text-align: left;
@@ -1374,7 +1564,7 @@ td strong {
   align-items: center;
   padding: 0.18rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1512,7 +1702,7 @@ td strong {
   padding: 0.85rem 1.15rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
 }
 
 .map-legend > span {
@@ -1553,7 +1743,7 @@ td strong {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1596,7 +1786,7 @@ td strong {
 
 .detail-list dt {
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .detail-list dd {
@@ -1614,7 +1804,7 @@ td strong {
 
 .map-detail__actions .btn {
   flex: 1;
-  padding: 0 0.6rem;
+  padding-inline: 0.6rem;
 }
 
 /* Layanan & SLA -------------------------------------------- */
@@ -1689,7 +1879,7 @@ td strong {
 .sla-note__meta {
   margin: 0.22rem 0 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .report-meta {
@@ -1700,7 +1890,7 @@ td strong {
   flex-wrap: wrap;
   padding: 0.8rem 1.15rem;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .report-meta b {
@@ -1986,7 +2176,7 @@ td strong {
 
 .admin-field > span {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -2015,9 +2205,23 @@ td strong {
 }
 
 .admin-hint {
+  min-width: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
+}
+
+/* Paragraf bantuan dibatasi 64ch: baris selebar panel sulit dipindai. */
+.admin-hint > p {
+  max-width: 64ch;
+}
+
+.admin-hint code {
+  overflow-wrap: anywhere;
+}
+
+.admin-hint .code-block {
+  margin: 0.45rem 0 0.75rem;
 }
 
 .admin-note {
@@ -2027,7 +2231,7 @@ td strong {
   border-radius: 10px;
   background: color-mix(in srgb, var(--warn) 6%, transparent);
   color: var(--warn);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 
@@ -2133,7 +2337,7 @@ td strong {
 
 .field-error {
   color: var(--danger);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .form-note {
@@ -2175,7 +2379,7 @@ td strong {
 .test-results__title {
   margin: 0 0 0.5rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -2260,7 +2464,7 @@ td strong {
   margin: 0;
   padding: 0 1.15rem 0.85rem;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .detail-empty {
@@ -2333,7 +2537,7 @@ td strong {
 
 .metric-card__value small {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -2349,11 +2553,16 @@ td strong {
   overflow: hidden;
 }
 
+/* Isi bar diskalakan lewat transform, bukan width: animasi lebar memicu
+   layout setiap frame; scaleX hanya di compositor. */
 .metric-card__bar span {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
-  transition: width 0.35s var(--ease);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s var(--ease);
 }
 
 .metric-card__bar .is-ok {
@@ -2374,7 +2583,7 @@ td strong {
   gap: 0.4rem;
   margin: 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   min-width: 0;
 }
 
@@ -2388,7 +2597,7 @@ td strong {
   flex: 0 0 auto;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -2490,7 +2699,7 @@ td strong {
   background: var(--surface-2);
   color: var(--ink);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .chart {
@@ -2799,12 +3008,6 @@ td strong {
   font-size: 0.75rem;
 }
 
-/* Status: pemeliharaan & tidak diketahui */
-.status--idle {
-  color: var(--idle);
-  background: var(--surface-2);
-}
-
 /* ---------------------------------------------------------
    Utilitas tambahan: danger button, empty state, def-list
    --------------------------------------------------------- */
@@ -2880,8 +3083,8 @@ td strong {
 }
 
 .page-tabs .btn {
-  height: 34px;
-  padding: 0 0.9rem;
+  min-height: 34px;
+  padding: 0.4rem 0.9rem;
   border-color: transparent;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -2921,8 +3124,8 @@ td strong {
 
 .events-tabs .btn,
 .flow-tabs .btn {
-  height: 34px;
-  padding: 0 0.85rem;
+  min-height: 34px;
+  padding: 0.4rem 0.85rem;
   border-color: transparent;
   border-radius: 9px;
   background: transparent;
@@ -3085,6 +3288,7 @@ td strong {
 }
 
 .setup-guide__steps {
+  max-width: 64ch;
   margin: 0 0 0.65rem;
   padding-left: 1.15rem;
   color: var(--muted);
@@ -3106,13 +3310,14 @@ td strong {
   border-radius: 4px;
   background: var(--code-bg);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .setup-guide__note {
+  max-width: 64ch;
   margin: 0.45rem 0 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .code-block {
@@ -3125,9 +3330,14 @@ td strong {
   background: var(--code-bg);
   color: var(--ink-soft);
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.55;
   white-space: pre;
+}
+
+.code-block--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .code-block--compact {
@@ -3135,11 +3345,11 @@ td strong {
   max-height: 220px;
   margin-top: 0.45rem;
   overflow: auto;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .traps-oid {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .traps-varbind {
@@ -3175,7 +3385,7 @@ td strong {
   margin-top: 0.1rem;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3197,7 +3407,7 @@ td strong {
   background: var(--surface-2);
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -3205,6 +3415,44 @@ td strong {
   min-width: 280px;
   color: var(--ink-soft);
   font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Log aksi dan audit: ringkasan pendek, detail mentah dilipat. */
+.log-detail__summary,
+.log-summary {
+  display: block;
+  max-width: 58ch;
+  overflow-wrap: anywhere;
+}
+
+.log-detail__raw {
+  max-width: 58ch;
+  margin-top: 0.4rem;
+}
+
+.log-detail__raw summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.log-detail__raw code {
+  display: block;
+  max-width: 56ch;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.45rem;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -3266,7 +3514,7 @@ td strong {
 
 .trap-varbind summary {
   color: var(--accent);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -3649,7 +3897,7 @@ td strong {
 .picker legend {
   padding: 0 0.4rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -3679,6 +3927,7 @@ td strong {
 }
 
 .hint-bar {
+  max-width: 64ch;
   margin: 0 0 0.85rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid var(--line);
@@ -3747,7 +3996,7 @@ td strong {
 .scan-history__title {
   margin: 0 0 0.4rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -3791,26 +4040,27 @@ td strong {
 /* Fiber optik ------------------------------------------- */
 
 .note-info {
+  max-width: 72ch;
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
   color: var(--ink-soft);
   font-size: 0.8rem;
   line-height: 1.55;
 }
 
 .note-info--sm {
+  max-width: none;
   padding: 0.5rem 0.7rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .detail-subhead {
   margin: 1.1rem 0 0.45rem;
   color: var(--ink-soft);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3888,7 +4138,7 @@ td strong {
 
 .detail-list--calc dt {
   color: var(--ink-faint);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -3922,14 +4172,18 @@ td strong {
   overflow: hidden;
 }
 
+/* Sama seperti bar metrik: skala horizontal, bukan animasi lebar. */
 .rxbar__fill {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
+  width: 100%;
   border-radius: inherit;
   background: var(--ok);
-  transition: width 0.3s ease;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s ease;
 }
 
 .rxbar__fill--warn {
@@ -3970,7 +4224,7 @@ td strong {
 
 .btn--sm {
   padding: 0.3rem 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .linklike {
@@ -4066,7 +4320,7 @@ td strong {
 
 .fiber-link-meta {
   color: var(--ink-faint);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 /* =========================================================
@@ -4170,7 +4424,7 @@ td strong {
 
 .mt-tab-state__detail {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .mt-tab-state.is-warn {
@@ -4202,7 +4456,7 @@ td strong {
   border-radius: 8px;
   background: var(--code-bg);
   color: var(--ink-soft);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -4316,6 +4570,7 @@ td strong {
 }
 
 .flow-note p {
+  max-width: 62ch;
   margin: 0;
 }
 
@@ -4447,7 +4702,7 @@ td strong {
 .flow-bar__rank {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -4468,17 +4723,21 @@ td strong {
   background: var(--track);
 }
 
+/* Isi bar diskalakan; animasi width akan memicu layout. */
 .flow-bar__fill {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent-fill-a), var(--accent-fill-b));
-  transition: width 0.3s var(--ease);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s var(--ease);
 }
 
 .flow-bar__value {
   color: var(--ink-soft);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   text-align: right;
   white-space: nowrap;
 }
@@ -4505,6 +4764,9 @@ td strong {
 }
 
 .setup-guide > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   color: var(--accent);
   font-size: 0.78rem;
   font-weight: 600;
@@ -4629,7 +4891,7 @@ td strong {
     grid-column: 2;
     grid-row: 2;
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     justify-self: start;
   }
 
@@ -4638,7 +4900,7 @@ td strong {
     grid-column: 3;
     grid-row: 2;
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     justify-self: end;
   }
 
@@ -4679,6 +4941,7 @@ td strong {
 @media (max-width: 640px), (pointer: coarse) {
   .btn,
   .page-tabs .btn,
+  .events-tabs .btn,
   .flow-tabs .btn,
   .mt-tab,
   .seg__btn,
@@ -4695,7 +4958,31 @@ td strong {
   .field input:not([type="checkbox"]):not([type="radio"]),
   .field select,
   .admin-field input:not([type="checkbox"]):not([type="radio"]),
-  .admin-field select {
+  .admin-field select,
+  .filters > select,
+  .filters > input:not([type="checkbox"]):not([type="radio"]),
+  #ingest-receiver-rows :is(.ingest-port, .ingest-bind),
+  #esc-step-rows :is(.esc-step-delay, .esc-step-type, .esc-step-target) {
+    min-height: 44px;
+  }
+
+  #ingest-receiver-rows input[type="checkbox"],
+  #esc-step-rows input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+  }
+
+  #ingest-receiver-rows label.panel__sub {
+    min-height: 44px;
+  }
+
+  .mon-table .cell-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .log-detail__raw summary {
     min-height: 44px;
   }
 
@@ -4734,8 +5021,221 @@ td strong {
   }
 }
 
+/* ---------------------------------------------------------
+   Motion layer · halaman operasional
+   Aura pointer halus, hover lift, press, dan entrance singkat.
+   Native cursor tetap dipakai; tidak ada tilt atau scroll reveal.
+   --------------------------------------------------------- */
+
+.pointer-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 16%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 38%,
+    transparent 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 0.5s var(--ease);
+  will-change: transform;
+}
+
+body.is-pointer-active .pointer-aura {
+  opacity: 0.6;
+}
+
+/* Ring tipis di atas konten; hilang saat pointer berhenti. */
+.pointer-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 0.35s var(--ease);
+  will-change: transform;
+}
+
+.pointer-ring::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 12%, transparent);
+  transition:
+    transform 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    background-color 0.18s var(--ease);
+}
+
+body.is-pointer-active .pointer-ring {
+  opacity: 0.62;
+}
+
+.pointer-ring.is-active::before {
+  transform: scale(1.35);
+  border-color: color-mix(in srgb, var(--accent) 78%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.pointer-ring.is-pressed::before {
+  transform: scale(0.8);
+}
+
+/* Konten tetap di atas aura, termasuk sidebar dan topbar sticky. */
+body.has-pointer-aura .shell {
+  position: relative;
+  z-index: 1;
+}
+
+.topbar {
+  animation: topbar-in 0.45s var(--ease) backwards;
+}
+
+@keyframes topbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.main .stats .stat {
+  animation: stat-in 0.38s var(--ease) backwards;
+}
+
+.main .stats .stat:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.main .stats .stat:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.main .stats .stat:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.main .stats .stat:nth-child(5) {
+  animation-delay: 0.16s;
+}
+
+@keyframes stat-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.stat--filter,
+.stat--fiber,
+.stat--mikrotik {
+  transition:
+    transform 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+
+tbody tr td:first-child {
+  transition: box-shadow 0.16s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  .btn:not(:disabled):active,
+  .seg__btn:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .seg__btn {
+    transition:
+      color 0.16s var(--ease),
+      background 0.16s var(--ease),
+      transform 0.16s var(--ease);
+  }
+
+  .nav__link svg,
+  .nav__sublink svg,
+  .nav__toggle > svg:first-child {
+    transition:
+      color 0.16s var(--ease),
+      opacity 0.16s var(--ease);
+  }
+
+  .nav__link:hover svg,
+  .nav__sublink:hover svg,
+  .nav__toggle:hover > svg:first-child {
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  .stat--filter:hover,
+  .stat--fiber:hover,
+  .stat--mikrotik:hover {
+    box-shadow:
+      0 12px 26px -20px var(--shadow-card-color),
+      inset 0 1px 0 var(--highlight);
+  }
+
+  tbody tr:hover td:first-child {
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+
+  .back-link svg {
+    transition: transform 0.16s var(--ease);
+  }
+
+  .back-link:hover svg {
+    transform: translateX(-3px);
+  }
+}
+
 /* Hormati preferensi gerak minimal. */
 @media (prefers-reduced-motion: reduce) {
+  .pointer-aura,
+  .pointer-ring {
+    display: none;
+  }
+
+  .topbar,
+  .main .stats .stat {
+    animation: none !important;
+  }
+
+  .btn:hover,
+  .btn:active,
+  .seg__btn:active,
+  .stat--filter:hover,
+  .stat--fiber:hover,
+  .stat--mikrotik:hover,
+  .back-link:hover svg {
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {

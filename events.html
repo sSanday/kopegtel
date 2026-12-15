@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0c0609" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/img/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=3" />
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=28" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=4" />
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=46" />
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -19,9 +19,8 @@
     <main class="main" id="konten">
       <header class="topbar">
         <div>
-          <p class="topbar__eyebrow">Kejadian</p>
           <h1 class="topbar__title" id="view-title">Syslog</h1>
-          <p class="topbar__sub"><span id="view-desc">Pesan syslog terbaru dari perangkat terdaftar.</span> · <span id="today">Memuat tanggal.</span></p>
+          <p class="topbar__sub"><span id="view-desc">Pesan syslog terbaru dari perangkat terdaftar.</span><span class="topbar__date" id="today">Memuat tanggal.</span></p>
         </div>
         <div class="topbar__actions">
           <button class="btn btn--ghost" id="refresh" type="button">
@@ -112,7 +111,7 @@
                 <li>Aktifkan <strong>Syslog UDP</strong> di Administrasi → Penerima kejadian.</li>
                 <li>Arahkan logging RouterOS ke alamat server NMS, port <code>5514</code>.</li>
               </ol>
-              <pre class="code-block"><code>/system logging action add name=nms target=remote remote=IP-NMS remote-port=5514
+              <pre class="code-block code-block--wrap"><code>/system logging action add name=nms target=remote remote=IP-NMS remote-port=5514
 /system logging add topics=info action=nms</code></pre>
               <p class="setup-guide__note">Contoh perintah. Sesuaikan alamatnya dan verifikasi pada versi RouterOS Anda.</p>
             </div>
@@ -194,7 +193,7 @@
                 <li>Aktifkan <strong>SNMP trap UDP</strong> di Administrasi → Penerima kejadian.</li>
                 <li>Arahkan target SNMP RouterOS ke alamat server NMS, port <code>1162</code>.</li>
               </ol>
-              <pre class="code-block"><code>/snmp community add name=nms addresses=IP-NMS
+              <pre class="code-block code-block--wrap"><code>/snmp community add name=nms addresses=IP-NMS
 /snmp target add address=IP-NMS:1162 community=nms</code></pre>
               <p class="setup-guide__note">Contoh perintah. Sesuaikan alamatnya dan verifikasi pada versi RouterOS Anda.</p>
             </div>
@@ -269,7 +268,7 @@
           </div>
           <div class="table-wrap">
             <table class="mon-table">
-              <thead><tr><th>Penerima</th><th>Status</th><th>Alamat</th><th>Paket terakhir</th><th>Diterima</th><th>Pesan/detik</th><th>Dibuang (asing/laju/autentikasi/antrean)</th><th>Antrean</th></tr></thead>
+              <thead><tr><th>Penerima</th><th>Status</th><th>Alamat</th><th>Paket terakhir</th><th>Diterima</th><th>Pesan/detik</th><th class="th--sentence">Dibuang (asing/laju/autentikasi/antrean)</th><th>Antrean</th></tr></thead>
               <tbody id="status-rows"></tbody>
             </table>
           </div>
@@ -283,10 +282,10 @@
   <script src="assets/js/format.js?v=4" defer></script>
   <script src="assets/js/api.js?v=1" defer></script>
   <script src="assets/js/store.js?v=2" defer></script>
-  <script src="assets/js/nav.js?v=17" defer></script>
-  <script src="assets/js/shell.js?v=1" defer></script>
+  <script src="assets/js/nav.js?v=19" defer></script>
+  <script src="assets/js/shell.js?v=3" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
-  <script src="assets/js/events.js?v=13" defer></script>
+  <script src="assets/js/events.js?v=15" defer></script>
 </body>
 </html>
 

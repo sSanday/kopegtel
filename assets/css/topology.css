@@ -99,7 +99,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface-4);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -169,7 +169,7 @@
 
 .map-uplink .field > span {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -183,13 +183,13 @@
 .map-uplink__hint {
   margin: 0.4rem 0 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .map-uplink__status {
   margin: 0.45rem 0 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .map-uplink__status:empty {

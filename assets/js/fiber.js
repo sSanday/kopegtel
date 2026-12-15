@@ -352,7 +352,7 @@
       : "";
     return (
       `<span class="rxbar-cell"><span class="rxbar" role="img" aria-label="Rx ${escapeHtml(fmtDbm(rx))}">` +
-      `<span class="rxbar__fill ${cls}" style="width:${pct.toFixed(1)}%"></span></span>` +
+      `<span class="rxbar__fill ${cls}" style="transform:scaleX(${(pct / 100).toFixed(4)})"></span></span>` +
       `<span class="mono">${escapeHtml(fmtDbm(rx))}</span></span>`
     );
   }
