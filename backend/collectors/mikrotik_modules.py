@@ -804,6 +804,12 @@ def clock_utc(clock_row):
 # Kapabilitas & session koleksi
 # ---------------------------------------------------------
 
+# Kegagalan yang membuat seluruh sesi tidak berguna; berhenti setelah yang pertama.
+_FATAL_SESSION_REASONS = ("timeout", "auth_failed", "tls_error", "tls_fingerprint_mismatch")
+_CONNECTION_LOST_WORDS = (
+    "connection lost", "connection reset", "broken pipe", "not connected", "socket",
+)
+
 class ModuleSession:
     """Satu sesi API, cache per probe, dan pembaruan kapabilitas."""
 
@@ -815,6 +821,22 @@ class ModuleSession:
         self.now = now or _now()
         self.cache = {}
         self.errors = []
+        self.aborted = None
+
+    def _abort_if_fatal(self, reason, detail=None):
+        """Sekali koneksi gagal fatal, modul berikutnya tidak menunggu timeout lagi.
+
+        Tanpa ini, satu koneksi yang putus di tengah siklus dapat menghabiskan
+        timeout 5 detik untuk setiap modul sehingga poll melewati interval 60 detik.
+        """
+        if self.aborted:
+            return
+        text = (detail or "").lower()
+        fatal = reason in _FATAL_SESSION_REASONS or (
+            reason == "error" and any(word in text for word in _CONNECTION_LOST_WORDS)
+        )
+        if fatal:
+            self.aborted = reason
 
     def _spec(self, key, path):
         for spec in PROBE_SPECS.get(key, []):
@@ -871,6 +893,16 @@ class ModuleSession:
         if not force and key in self.cache:
             return self.cache[key]
 
+        if self.aborted:
+            payload = {
+                "ok": False,
+                "reason": self.aborted,
+                "detail": "Sesi dihentikan setelah kegagalan koneksi sebelumnya.",
+                "aborted": True,
+            }
+            self.cache[key] = payload
+            return payload
+
         cap = self.probes.get(key) or {}
         if cap.get("supported") and cap.get("path"):
             spec = self._spec(key, cap["path"])
@@ -890,6 +922,7 @@ class ModuleSession:
                     self.cache[key] = payload
                     return payload
                 reason = result.get("reason") or "error"
+                self._abort_if_fatal(reason, result.get("detail"))
                 if reason in ("unsupported", "no_permission", "auth_failed"):
                     self._mark_unsupported(key, reason, result.get("detail"))
                 payload = {
@@ -957,6 +990,7 @@ class ModuleSession:
         detail = "; ".join(
             f"{error['path']}: {error.get('detail') or error['reason']}" for error in errors
         )[:500]
+        self._abort_if_fatal(reason, detail)
         self._mark_unsupported(key, reason, detail, retry=reason in ("unsupported", "no_permission"))
         payload = {"ok": False, "reason": reason, "detail": detail}
         self.cache[key] = payload

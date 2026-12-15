@@ -310,3 +310,28 @@ def test_poller_persists_and_opens_all_mikrotik_problems(fresh_db):
     state = fresh_db.get_mt_poll_state(device_id, "fast")
     assert state is not None and state["last_ok"] is not None
     assert fresh_db.mt_device_counts(device_id)["ppp_active"] == 0
+
+
+def test_session_stops_calling_api_after_timeout():
+    """Satu timeout koneksi tidak boleh diulang 5 detik untuk setiap modul."""
+
+    class TimeoutAfterFirstApi:
+        def __init__(self):
+            self.calls = 0
+
+        def rawCmd(self, path, *words):
+            self.calls += 1
+            if self.calls >= 2:
+                raise TimeoutError("timed out")
+            return []
+
+    api = TimeoutAfterFirstApi()
+    session = mikrotik_modules.ModuleSession(api, {})
+
+    assert session.query("addresses")["ok"] is True
+    assert session.query("ppp")["reason"] == "timeout"
+    payload = session.query("routes")
+
+    assert payload["ok"] is False
+    assert payload["reason"] == "timeout"
+    assert api.calls == 2, "modul berikutnya tidak boleh memanggil API lagi setelah timeout"
