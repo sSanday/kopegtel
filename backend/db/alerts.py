@@ -261,3 +261,18 @@ def add_action_log(rule_id, channel_id, device_id, problem_id, status, detail):
             (_now(), rule_id, channel_id, device_id, problem_id, status, (detail or "")[:400]),
         )
 
+
+def last_sent_for_device_kind(device_id, kind, since_ts):
+    """Timestamp kirim sukses terakhir untuk pasangan perangkat+jenis, atau None."""
+    with _lock:
+        row = get_conn().execute(
+            """
+            SELECT MAX(a.ts) AS last_ts
+            FROM action_log a
+            JOIN problems p ON p.id = a.problem_id
+            WHERE a.device_id = ? AND p.kind = ? AND a.status = 'sent' AND a.ts >= ?
+            """,
+            (device_id, kind, since_ts),
+        ).fetchone()
+    return row["last_ts"] if row and row["last_ts"] else None
+
