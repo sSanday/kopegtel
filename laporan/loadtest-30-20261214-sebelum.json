@@ -1,0 +1,90 @@
+{
+  "scale": 30,
+  "tick_minutes": 1,
+  "devices": {
+    "total": 30,
+    "mikrotik": 21,
+    "ping_snmp": 9
+  },
+  "rows": {
+    "device_checks": 43200,
+    "device_metrics": 43200,
+    "interface_stats": 328320,
+    "mt_metric_history": 120960,
+    "problems": 10,
+    "devices": 30
+  },
+  "db_bytes": {
+    "after_seed": 3485336,
+    "after_fill": 92938344,
+    "mb_per_day_estimate": 92.9
+  },
+  "rss_mb": {
+    "before_seed": 43.7,
+    "after_fill": 47.2,
+    "after_bench": 64.9
+  },
+  "cpu_percent": 0.0,
+  "lock_errors_during_fill": 0,
+  "poll": {
+    "sample": 10,
+    "errors": 0,
+    "mean_mikrotik_ms": 4117.4,
+    "mean_ping_ms": 88.6,
+    "estimated_cycle_sequential_s": 87.3,
+    "estimated_cycle_8_workers_s": 10.9,
+    "interval_s": 60,
+    "target_pct_interval": 18.2
+  },
+  "endpoints": {
+    "GET /api/summary": {
+      "n": 25,
+      "mean_ms": 39.0,
+      "p50_ms": 38.4,
+      "p95_ms": 41.1,
+      "max_ms": 44.7
+    },
+    "GET /api/devices p1": {
+      "n": 25,
+      "mean_ms": 530.8,
+      "p50_ms": 504.6,
+      "p95_ms": 665.4,
+      "max_ms": 680.1
+    },
+    "GET /api/devices p_akhir": {
+      "n": 25,
+      "mean_ms": 584.6,
+      "p50_ms": 547.0,
+      "p95_ms": 789.0,
+      "max_ms": 844.2
+    },
+    "GET /api/topology": {
+      "n": 25,
+      "mean_ms": 3.0,
+      "p50_ms": 2.4,
+      "p95_ms": 4.9,
+      "max_ms": 6.0
+    },
+    "GET /api/problems": {
+      "n": 25,
+      "mean_ms": 2.9,
+      "p50_ms": 2.2,
+      "p95_ms": 4.9,
+      "max_ms": 6.8
+    },
+    "GET /api/mikrotik/summary": {
+      "n": 25,
+      "mean_ms": 2.2,
+      "p50_ms": 1.8,
+      "p95_ms": 3.5,
+      "max_ms": 4.8
+    },
+    "GET laporan armada": {
+      "n": 25,
+      "mean_ms": 305.7,
+      "p50_ms": 290.0,
+      "p95_ms": 321.0,
+      "max_ms": 458.9
+    }
+  }
+}

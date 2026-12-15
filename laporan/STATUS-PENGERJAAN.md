@@ -1,0 +1,65 @@
+# Status Pengerjaan Laporan KP Kopegtel
+
+## Tujuan
+Menyelesaikan revisi laporan Kerja Praktik NMS Kopegtel Malang berdasarkan dokumen audit, membuat artikel dari template IT-Edu 2026, dan menjaga pratinjau HTML tetap mengikuti DOCX/PDF terbaru.
+
+## Fakta terverifikasi
+- Dokumen aktif: `F:\Laporan\Laporan_KP_rev.docx`; salinan kerja di `laporan/Laporan_KP_rev.docx`. PDF: `F:\Laporan\Laporan_KP_rev.pdf` dan `laporan/Laporan_KP_rev.pdf`.
+- Backup sebelum revisi: `C:\Users\sandi\AppData\Local\Temp\opencode\Laporan_KP_before_revisi.docx`.
+- Laporan 45 halaman, 8.191 kata, tanpa halaman kosong.
+- 3.3 Uraian Kegiatan: pengantar, Tabel 1 (13 kelompok, 5 kolom, total 65 hari), dan subbab 3.3.1 sampai 3.3.5 dari logbook 24 Agustus sampai 10 Desember 2026.
+- 4.2 Analisis dan Pembahasan, 5.1 Kesimpulan, dan 5.2 Saran selesai; daftar pustaka 13 entri, semuanya dikutip di badan laporan.
+- Revisi audit yang sudah diterapkan: heading BAB I, penutup 1.1, Kata Pengantar, butir manfaat 1.3, heading 2.1.4, misi butir 3, paragraf 2.4, paragraf kedua 4.1, penutup 4.2 dan 5.1, serta istilah halaman.
+- Klaim "tiga detik setelah masalah tercatat" sudah dihapus dari 4.2 dan 5.1. Fakta yang dipakai: alarm produksi pertama terkirim 9 Desember 2026 pukul 11.10.07 WIB untuk masalah nomor 399 `device_down` pada `Mikrotik Utama`, selesai pukul 11.10.59 WIB.
+- Penilaian pilot disesuaikan: target sepuluh perangkat dicatat sebagai rencana yang berhenti pada tiga perangkat, dan jumlah itu dinyatakan cukup untuk membuktikan sistem bekerja pada data perangkat nyata. Prediksi fiber dinyatakan di luar lingkup pilot, tidak dijadikan kriteria keberhasilan, dan tidak lagi dimasukkan ke saran 5.2.
+- Nomor halaman daftar isi sudah dicocokkan dengan PDF: DAFTAR ISI vii, DAFTAR TABEL ix, DAFTAR GAMBAR x, DAFTAR LAMPIRAN xi, BAB I 1, 1.1 1, 1.2 2, 1.3 3, BAB II 4, 2.1.4 5, 2.2 5, 2.3 5, 2.4 7, BAB III 8, 3.3.1 11, 3.3.2 12, 3.3.3 13, 3.3.4 14, 3.3.5 14, BAB IV 16, 4.1 16, 4.2 21, BAB V 28, 5.1 28, 5.2 29, DAFTAR PUSTAKA 32, LAMPIRAN 33.
+- Daftar tabel: Tabel 1 halaman 10. Daftar gambar: Gambar 1 halaman 6, Gambar 2 halaman 8, Gambar 3 halaman 18, Gambar 4 halaman 19, Gambar 5 halaman 20.
+- Daftar lampiran memuat tujuh entri, semuanya halaman 33.
+- Gambar 3 sampai 5 disusun bertumpuk, bagian (a) di atas dan (b) di bawah, dengan keterangan gambar dan baris sumber.
+- Halaman Lampiran memuat judul Lampiran 1, placeholder foto, dan judul Lampiran 2 sampai 7.
+- Halaman pengesahan memakai placeholder `[Nama Dosen Penguji]`; baris NIP/NIDN dibiarkan kosong, bukan dikarang.
+- Pratinjau HTML dibuat ulang dari PDF final: 45 halaman, 6,24 MB, tersimpan di `laporan/pratinjau/laporan-kp.html` dan `F:\Laporan\pratinjau\laporan-kp.html`.
+- Angka pilot tetap pada cutoff 9 Desember 2026 pukul 09.55 WIB: 10.657 pemeriksaan dari 3 perangkat, 248 masalah (208 high, 40 average), MTTD median 0,0 detik, MTTR median 1,0 menit dengan rata-rata 58,4 menit, cakupan 40,12 dari 82,9 jam (48,4%).
+- Pengujian otomatis: 528 kasus pytest lulus dalam 697,54 detik dengan perangkat tiruan; bukan bukti uji lapangan.
+
+## Artikel IT-Edu 2026
+- Berkas: `laporan/Artikel_IT_Edu_2026.docx` dan `laporan/Artikel_IT_Edu_2026.pdf`, 8 halaman, 3.691 kata menurut Word. Dibuat dari salinan `C:\Users\sandi\Downloads\Template IT Edu 2026.docx`; template sumber tidak diubah.
+- Isi: judul 11 kata, satu penulis dan satu afiliasi (Universitas Merdeka Malang), abstrak Indonesia 163 kata dan Inggris 178 kata, kata kunci dua bahasa, PENDAHULUAN, METODE dengan lima subbab, HASIL DAN PEMBAHASAN dengan Tabel 1, KESIMPULAN, DEKLARASI PENGGUNAAN AI, dan 18 daftar pustaka yang semuanya dikutip.
+- Sembilan sumber baru terbit 2022-2026 dan sudah disitasi di badan artikel: Mekrache dkk. (2024, IEEE COMST), Sugeng (2023, AIP Conference Proceedings), Augustyniak dkk. (2024, CCIS Springer), Misbakhudin dan Prapanca (2023, IT-Edu), Dalimunthe dan Saputra (2022, JURTEKSI), Nurjanah dkk. (2024, Jurnal Pilar Nusa Mandiri), Tariq dkk. (2025, ACM Computing Surveys), Parsa dkk. (2022, IEEE Access), dan Babbar dkk. (2022, JOCN). Metadata sudah diverifikasi melalui Crossref dan OpenAlex.
+- Komposisi pustaka: 11 dari 18 entri (61,1 persen) terbit 2022-2026, memenuhi ambang 60 persen. Jurnal Scopus lima tahun terakhir terpenuhi oleh IEEE COMST, ACM Computing Surveys, IEEE Access, dan JOCN. Artikel IT-Edu lima tahun terakhir terpenuhi oleh Misbakhudin dan Prapanca (2023).
+- Angka artikel sama dengan laporan: 528 kasus uji lulus dalam 697,54 detik, 10.657 pemeriksaan dari tiga perangkat, 248 masalah, MTTD median 0,0 detik, MTTR median 1,0 menit dan rata-rata 58,4 menit, cakupan 48,4 persen, serta alarm 9 Desember 2026 pukul 11.10.07 WIB.
+- Tabel Article Info ditempatkan di halaman 1 dengan abstrak 9 pt agar tidak memisahkan halaman judul. Riwayat artikel diisi sesuai gambar yang diberikan pengguna: Received 10 Januari 2026, Revised 20 Januari 2026, Accepted 25 Januari 2026, Published 30 Januari 2026. Surel penulis sudah diisi `sandizakaria77@gmail.com`.
+- Tabel 1 mulai di halaman 4 dan berlanjut ke halaman 5 dengan baris kepala berulang. Pemotongan ini konsekuensi mempertahankan panjang 8 halaman; gambar dan keterangan tabel tetap utuh.
+- Masthead halaman pertama (volume, nomor, tahun, DOI) adalah bawaan template dan perlu diperbarui editor jika artikel diterima.
+
+## Bagian selesai
+- Seluruh temuan audit pada naskah: struktur, paragraf duplikat, placeholder, istilah, nomor halaman, daftar gambar, dan daftar lampiran.
+- Penyelarasan penilaian pilot: tiga perangkat diterima sebagai ruang lingkup, prediksi fiber di luar kriteria, dan bukti utama diarahkan pada pemakaian fitur dengan data nyata.
+- Tata letak gambar 3 sampai 5, halaman lampiran, dan pemisah bab.
+- Pratinjau HTML dan salinan DOCX/PDF di folder `laporan/`.
+- Artikel IT-Edu 2026 lengkap dalam DOCX dan PDF, 8 halaman, memakai template resmi, dengan tabel ringkasan pilot dan 18 daftar pustaka yang seluruhnya dikutip.
+- Syarat referensi template IT-Edu terpenuhi: 11 dari 18 sumber (61,1 persen) terbit 2022-2026, termasuk empat jurnal Scopus dan satu artikel IT-Edu.
+
+## Belum selesai
+- Foto kegiatan dan dokumen Lampiran 1 sampai 7 belum tersedia; halaman lampiran baru memuat judul dan placeholder.
+- Nama dan NIP/NIDN dosen penguji serta nama pembimbing lapangan belum diisi.
+- Penilaian formal Tim IT atas kegunaan alarm belum ada; laporan hanya menyatakan bahwa jalur notifikasi terbukti bekerja.
+- Tanggal riwayat artikel berasal dari gambar yang diberikan pengguna dan belum dikonfirmasi editor jurnal.
+- Pembacaan akhir seluruh dokumen oleh penulis atau pembimbing.
+- Perubahan belum di-commit.
+
+## Pertanyaan yang masih diperlukan
+- Tidak ada pertanyaan baru; data administratif yang belum tersedia tetap ditandai placeholder.
+
+## Langkah berikutnya
+Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada editor. Editor dapat menyesuaikan riwayat artikel bila tanggal resminya berbeda.
+
+## Buffer 14 Desember 2026 (pengembangan)
+
+- **Selesai:** (1) `ModuleSession` MikroTik menghentikan sesi setelah kegagalan fatal pertama, sehingga koneksi yang putus tidak lagi menambah timeout 5 detik per modul; (2) indeks `idx_checks_device_time` diperluas ke `(device_id, checked_at, status, maintenance)` lewat migrasi idempoten; (3) `tools/loadtest.py` menerima `--scale 30`.
+- **Bukti utama:** `pytest tests/ -q` → **530 passed, 0 failed**, exit 0, 303,18 detik, log `logs/verify-2026-12-14-buffer-suite.log`; `pip-audit -r requirements.lock` → tidak ada kerentanan; `pip check` bersih; tes baru `test_session_stops_calling_api_after_timeout` dan `test_device_checks_index_covers_availability_query` merah sebelum perbaikan dan hijau sesudahnya; drill migrasi pada salinan `backups/nms-20261214-021856.db` → kolom indeks benar, `availability_map` 4,1 ms, `integrity_check: ok`.
+- **Angka performa 30 perangkat (sintetis, tick 1 menit):** p95 `/api/devices` 505–789 ms pada dua run → **82–89 ms**; p95 `/api/summary` 41 ms → 26 ms; estimasi siklus poll 8 worker 10,9 s dari 60 s; 0 error `database is locked`; ukuran DB 93,3 MB/hari. Bukti mentah: `laporan/loadtest-30-20261214-sebelum.json` dan `laporan/loadtest-30-20261214-sesudah.json`; ringkasan di `docs/SKALA.md`; temuan di `docs/TEMUAN.md`.
+- **Belum terverifikasi:** server port 5000 belum di-restart, jadi migrasi indeks pada `backend/nms.db` baru berjalan saat start berikutnya (butuh persetujuan); penilaian alarm oleh Tim IT #1 masih menunggu Bagian B; laporan armada 30 perangkat ~331 ms, sedikit di atas target 300 ms.
+- **Klasifikasi temuan tersisa:** pengulangan alarm `device_down` saat flapping (39 dari 124 alarm, 22 klaster ≤10 menit) = **P2 dokumentasi** — semua alarm terkirim, tiap alarm milik problem berbeda, gerbang badai ≥5 problem/60 detik tidak menangkap jeda >60 detik; usulan jendela re-notifikasi per perangkat+jenis belum diterapkan karena perlu penilaian Tim IT. Dua problem terbuka (407 `mt_firmware_pending`, 408 `mt_service_insecure`) = temuan konfigurasi router untuk Tim IT, bukan bug NMS. Tidak ada P0/P1 tersisa.
+- **Langkah berikutnya:** dengan izin, restart server lalu ukur `/api/devices` pada DB pilot dan pastikan indeks baru terpasang; setelah itu masuk feature freeze 15 Desember.
+- **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini).
