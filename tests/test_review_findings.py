@@ -401,6 +401,16 @@ def test_device_metrics_has_device_id_index(fresh_db):
     assert [row["name"] for row in columns] == ["device_id", "id"]
 
 
+def test_device_checks_index_covers_availability_query(fresh_db):
+    """Ketersediaan 24 jam harus terbaca dari indeks, bukan lookup tabel per cek."""
+    columns = fresh_db.get_conn().execute(
+        "PRAGMA index_info('idx_checks_device_time')"
+    ).fetchall()
+    assert [row["name"] for row in columns] == [
+        "device_id", "checked_at", "status", "maintenance",
+    ]
+
+
 # ---------------------------------------------------------
 # L-13: import tak terpakai yang ditinjau sudah dihapus
 # ---------------------------------------------------------

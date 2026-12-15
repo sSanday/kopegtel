@@ -1024,6 +1024,20 @@ def init_db():
         if "maintenance" not in check_columns:
             conn.execute("ALTER TABLE device_checks ADD COLUMN maintenance INTEGER NOT NULL DEFAULT 0")
 
+        # Indeks cek disertai status + maintenance agar ketersediaan 24 jam
+        # terbaca dari indeks, bukan satu lookup tabel untuk setiap baris cek.
+        check_index_columns = [
+            row["name"]
+            for row in conn.execute("PRAGMA index_info(idx_checks_device_time)").fetchall()
+        ]
+        wanted_check_index = ["device_id", "checked_at", "status", "maintenance"]
+        if check_index_columns and check_index_columns != wanted_check_index:
+            conn.execute("DROP INDEX idx_checks_device_time")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_checks_device_time"
+            " ON device_checks (device_id, checked_at, status, maintenance)"
+        )
+
         problem_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(problems)").fetchall()
         }
