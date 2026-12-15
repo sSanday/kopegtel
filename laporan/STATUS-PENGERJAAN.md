@@ -85,8 +85,9 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 - **Bukti merah-hijau:** lima pengaman dilepas satu per satu (gate utama, `exclude_problem_id`, urutan gate sebelum eskalasi, filter `status='sent'` di helper, dan filter `status='sent'` di laporan pilot); tiap tes penjaga merah lalu hijau setelah dipulihkan. Ledger: `.superpowers/sdd/2026-12-15-jendela-renotifikasi-alarm/progress.md`.
 - **Verifikasi suite:** `pytest -q` → **543 passed, 2 warnings** dalam 340,64 detik; log `logs/verify-2026-12-15-final-rc2.log`. Naik 13 dari baseline 530.
 - **Review:** review independen rc.2 menemukan 0 Critical dan 5 Important; semuanya diperbaiki. Re-review atas delta perbaikan: 0 Critical dan 1 Important (teks definisi latensi di laporan pilot) yang juga diperbaiki. Tidak ada temuan terbuka.
-- **Tag rc.1:** masih annotated `v1.0.0-rc.1` di `4482fcd`; commit rc.2 berada setelahnya. Tag belum di-push (`git ls-remote --tags origin v1.0.0-rc.1` kosong).
+- **Tag rc.1:** masih annotated `v1.0.0-rc.1` di `4482fcd`; commit rc.2 berada setelahnya.
+- **Tag rc.2:** annotated `v1.0.0-rc.2` di `df6d449` (15 Desember 2026). Kedua tag belum di-push (`git ls-remote --tags origin v1.0.0-rc.1` kosong).
 - **Arsip snapshot:** `laporan/snapshot-pilot-20261215.zip` SHA-256 `8572a80dcc19265cdbc0b594e380f6758f49d3b10b4a9bc86b7b51858aea3e11`, cocok dengan `ARSIP-SHA256.txt`; tujuh berkas di `SHA256SUMS` semuanya cocok saat diverifikasi ulang dengan pembaca toleran CRLF. Catatan alat: `sha256sum -c` di Git Bash gagal karena `SHA256SUMS` ber-CRLF, bukan karena berkas rusak.
 - **Belum terverifikasi:** push tag dan penyalinan arsip ke penyimpanan serah terima; apakah jalur problem baru → alarm produksi sudah terpicu lagi setelah restart 11.55; penilaian Tim IT atas kegunaan alarm.
-- **Langkah berikutnya:** tag annotated `v1.0.0-rc.2` dibuat setelah commit catatan ini; push kedua tag dan penyalinan arsip menunggu persetujuan.
+- **Langkah berikutnya:** push kedua tag dan penyalinan arsip menunggu persetujuan.
 - **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini), `docs/superpowers/specs/2026-12-15-jendela-renotifikasi-alarm-design.md`, dan `docs/superpowers/plans/2026-12-15-jendela-renotifikasi-alarm.md`.
