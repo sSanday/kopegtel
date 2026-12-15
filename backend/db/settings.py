@@ -291,7 +291,7 @@ SETTING_DEFAULTS = {
     "ingest_queue_size": "10000",
     "ingest_batch_size": "200",
     "ingest_flush_seconds": "1",
-    # E2 — badai notifikasi
+    # E2 — badai notifikasi dan jendela re-notifikasi
     "notification_storm_threshold": "5",
     "notification_renotify_minutes": "15",
     # E2 - kebijakan MFA

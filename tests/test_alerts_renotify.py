@@ -94,13 +94,16 @@ def test_last_sent_ignores_failed_other_kind_test_send_and_old(fresh_db):
     recent_latency = _iso(2)
     _insert_action_log(fresh_db, recent_down, device_id, down_id, "sent")
     _insert_action_log(fresh_db, recent_latency, device_id, latency_id, "sent")
-    _insert_action_log(fresh_db, _iso(3), device_id, down_id, "failed")
-    _insert_action_log(fresh_db, _iso(1), device_id, None, "sent")      # uji kirim
-    _insert_action_log(fresh_db, _iso(40), device_id, down_id, "sent")  # di luar jendela
+    _insert_action_log(fresh_db, _iso(0), device_id, down_id, "failed")   # terbaru
+    _insert_action_log(fresh_db, _iso(0), device_id, None, "sent")        # uji kirim terbaru
+    _insert_action_log(fresh_db, _iso(40), device_id, down_id, "sent")    # di luar jendela
 
     assert fresh_db.last_sent_for_device_kind(device_id, "device_down", cutoff) == recent_down
     assert fresh_db.last_sent_for_device_kind(device_id, "high_latency", cutoff) == recent_latency
     assert fresh_db.last_sent_for_device_kind(device_id + 999, "device_down", cutoff) is None
+    assert fresh_db.last_sent_for_device_kind(
+        device_id, "device_down", cutoff, exclude_problem_id=down_id
+    ) is None
 
 
 @pytest.fixture(autouse=True)
@@ -112,16 +115,16 @@ def _reset_storm():
     alerts._STORM["active_until"] = 0.0
 
 
-def _mk_rule_fixture(fresh_db, escalation_policy_id=None):
+def _mk_rule_fixture(fresh_db, escalation_policy_id=None, suffix="a"):
     channel_id = fresh_db.create_channel(
-        "rnt-wh", "webhook",
+        f"rnt-wh-{suffix}", "webhook",
         {"url": "https://hooks.contoh.test/x", "preset": "generic",
          "secret": "", "headers": {}, "max_response_bytes": 512},
         True,
     )
-    template_id = fresh_db.create_template("rnt-tpl", "Problem {perangkat}: {pesan}")
+    template_id = fresh_db.create_template(f"rnt-tpl-{suffix}", "Problem {perangkat}: {pesan}")
     return fresh_db.create_rule({
-        "name": "rnt-rule", "min_severity": "information",
+        "name": f"rnt-rule-{suffix}", "min_severity": "information",
         "group_id": None, "device_id": None,
         "channel_id": channel_id, "template_id": template_id,
         "escalation_policy_id": escalation_policy_id, "enabled": True,
@@ -165,6 +168,18 @@ def test_second_problem_same_device_kind_is_suppressed(fresh_db, monkeypatch):
         ).fetchone()
     assert row["status"] == "skipped"
     assert "jendela re-notifikasi" in row["detail"]
+
+
+def test_same_problem_after_cooldown_still_sends(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+
+    problem_id, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati")
+    _dispatch(fresh_db, device_id, "device_down", problem_id)
+    _dispatch(fresh_db, device_id, "device_down", problem_id)
+
+    assert len(calls) == 2
 
 
 def test_different_device_or_kind_still_sends(fresh_db, monkeypatch):
@@ -213,7 +228,7 @@ def test_zero_window_disables_suppression(fresh_db, monkeypatch):
 
 
 def test_escalation_rule_still_registers_during_window(fresh_db, monkeypatch):
-    _stub_send(monkeypatch)
+    calls = _stub_send(monkeypatch)
     device_id = _mk_device(fresh_db)
     channel_id = fresh_db.create_channel(
         "rnt-esc", "telegram", {"bot_token": "token-dummy", "chat_id": "1"}, True
@@ -223,17 +238,53 @@ def test_escalation_rule_still_registers_during_window(fresh_db, monkeypatch):
             {"delay_minutes": 0, "target_type": "channel", "target_id": channel_id},
         ],
     })
-    _mk_rule_fixture(fresh_db, escalation_policy_id=policy_id)
+    _mk_rule_fixture(fresh_db, suffix="direct")
+    _mk_rule_fixture(fresh_db, escalation_policy_id=policy_id, suffix="esc")
 
-    first, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati")
-    _dispatch(fresh_db, device_id, "device_down", first)
+    old, _ = fresh_db.open_problem(device_id, "device_down", "high", "lama")
     fresh_db.resolve_problem(device_id, "device_down")
+    _insert_action_log(fresh_db, _iso(1), device_id, old, "sent")
+
     second, _ = fresh_db.open_problem(device_id, "device_down", "high", "mati lagi")
     _dispatch(fresh_db, device_id, "device_down", second)
 
     with fresh_db._lock:
+        rows = fresh_db.get_conn().execute(
+            "SELECT detail FROM action_log WHERE problem_id = ? ORDER BY id", (second,)
+        ).fetchall()
+    details = [row["detail"] for row in rows]
+    assert any(detail.startswith("Eskalasi dijadwalkan") for detail in details)
+    assert any("jendela re-notifikasi" in detail for detail in details)
+    assert calls == []
+
+
+def test_renotify_minutes_falls_back_and_clamps(monkeypatch):
+    cases = (("abc", 15), (None, 15), ("-5", 0), ("5000", 1440), ("30", 30))
+    for raw, expected in cases:
+        monkeypatch.setattr(
+            alerts.db, "get_setting", lambda key, default=None, _raw=raw: _raw
+        )
+        assert alerts._renotify_minutes() == expected
+
+
+def test_disabled_channel_wins_over_window(fresh_db, monkeypatch):
+    calls = _stub_send(monkeypatch)
+    device_id = _mk_device(fresh_db)
+    _mk_rule_fixture(fresh_db)
+    with fresh_db.transaction() as conn:
+        conn.execute("UPDATE notification_channels SET enabled=0 WHERE name='rnt-wh-a'")
+
+    old, _ = fresh_db.open_problem(device_id, "device_down", "high", "lama")
+    fresh_db.resolve_problem(device_id, "device_down")
+    _insert_action_log(fresh_db, _iso(1), device_id, old, "sent")
+
+    problem_id, _ = fresh_db.open_problem(device_id, "device_down", "high", "baru")
+    _dispatch(fresh_db, device_id, "device_down", problem_id)
+
+    with fresh_db._lock:
         row = fresh_db.get_conn().execute(
             "SELECT detail FROM action_log WHERE problem_id = ? ORDER BY id DESC LIMIT 1",
-            (second,),
+            (problem_id,),
         ).fetchone()
-    assert row["detail"].startswith("Eskalasi dijadwalkan")
+    assert row["detail"] == "Kanal dinonaktifkan."
+    assert calls == []

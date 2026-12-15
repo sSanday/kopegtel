@@ -262,17 +262,24 @@ def add_action_log(rule_id, channel_id, device_id, problem_id, status, detail):
         )
 
 
-def last_sent_for_device_kind(device_id, kind, since_ts):
-    """Timestamp kirim sukses terakhir untuk pasangan perangkat+jenis, atau None."""
+def last_sent_for_device_kind(device_id, kind, since_ts, exclude_problem_id=None):
+    """Timestamp kirim sukses terakhir untuk pasangan perangkat+jenis, atau None.
+
+    `exclude_problem_id` memungkinkan pemanggil mengabaikan problem yang sedang
+    diproses, sehingga pengiriman ulang problem yang sama (mis. cooldown aturan
+    ingest) tidak ikut tertahan jendela re-notifikasi.
+    """
+    query = (
+        "SELECT MAX(a.ts) AS last_ts"
+        " FROM action_log a"
+        " JOIN problems p ON p.id = a.problem_id"
+        " WHERE a.device_id = ? AND p.kind = ? AND a.status = 'sent' AND a.ts >= ?"
+    )
+    params = [device_id, kind, since_ts]
+    if exclude_problem_id is not None:
+        query += " AND a.problem_id <> ?"
+        params.append(exclude_problem_id)
     with _lock:
-        row = get_conn().execute(
-            """
-            SELECT MAX(a.ts) AS last_ts
-            FROM action_log a
-            JOIN problems p ON p.id = a.problem_id
-            WHERE a.device_id = ? AND p.kind = ? AND a.status = 'sent' AND a.ts >= ?
-            """,
-            (device_id, kind, since_ts),
-        ).fetchone()
+        row = get_conn().execute(query, params).fetchone()
     return row["last_ts"] if row and row["last_ts"] else None
 

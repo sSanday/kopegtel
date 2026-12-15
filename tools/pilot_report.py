@@ -359,6 +359,7 @@ def _first_production_alert_times(conn):
         rows = conn.execute(
             "SELECT problem_id, MIN(ts) AS ts FROM action_log"
             " WHERE problem_id IS NOT NULL"
+            " AND status = 'sent'"
             " AND COALESCE(detail, '') NOT LIKE 'Uji kirim:%'"
             " GROUP BY problem_id"
         ).fetchall()

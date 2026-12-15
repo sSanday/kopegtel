@@ -552,12 +552,15 @@ def _seed_alert_latency(conn):
         INSERT INTO fiber_links VALUES (1,'Link A');
         INSERT INTO problems VALUES
           (1,1,'device_down','high','mati','open','2026-11-24T02:00:00Z',NULL,NULL,NULL,NULL),
-          (2,1,'fiber_rx_low','warning','rx turun','open','2026-11-24T03:00:00Z',NULL,NULL,NULL,1);
+          (2,1,'fiber_rx_low','warning','rx turun','open','2026-11-24T03:00:00Z',NULL,NULL,NULL,1),
+          (3,1,'fiber_tx_low','warning','tx turun','open','2026-11-24T04:00:00Z',NULL,NULL,NULL,NULL);
         INSERT INTO notification_channels VALUES (3,'kopegtell','telegram');
         INSERT INTO action_log VALUES
           (1,'2026-11-24T02:00:30Z',1,3,1,1,'sent','ok'),
           (2,'2026-11-24T02:01:00Z',1,3,1,1,'sent','retry'),
-          (3,'2026-11-24T03:00:10Z',2,3,1,NULL,'failed','Uji kirim: timeout');
+          (3,'2026-11-24T03:00:10Z',2,3,1,NULL,'failed','Uji kirim: timeout'),
+          (4,'2026-11-24T02:00:10Z',1,3,1,1,'failed','timeout'),
+          (5,'2026-11-24T04:00:05Z',1,3,1,3,'skipped','Dalam jendela re-notifikasi');
         """
     )
     conn.commit()
@@ -568,8 +571,10 @@ def test_build_incidents_alert_latency_uses_first_production_alert(tmp_path):
     data = pilot_report.build_incidents(conn, "2026-11-23T17:00:00Z", "2026-11-25T17:00:00Z")
     down = next(item for item in data["items"] if item["id"] == 1)
     fiber = next(item for item in data["items"] if item["id"] == 2)
+    suppressed = next(item for item in data["items"] if item["id"] == 3)
     assert down["alert_latency_sec"] == 30.0
     assert fiber["alert_latency_sec"] is None
+    assert suppressed["alert_latency_sec"] is None
     assert data["summary"]["alert_latency_median_sec"] == 30.0
     assert data["summary"]["alert_latency_samples"] == 1
 

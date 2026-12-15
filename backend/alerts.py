@@ -379,26 +379,24 @@ def dispatch_problem(problem):
         _send_storm_summary(problem, device, matched)
         return [(0, True, "Ringkasan badai terkirim")]
 
-    window = _renotify_minutes()
+    window = 0
     recent = None
-    if window > 0:
-        since = (datetime.now(timezone.utc) - timedelta(minutes=window)).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        )
-        recent = db.last_sent_for_device_kind(device["id"], problem.get("kind"), since)
+    if any(not rule.get("escalation_policy_id") for rule in matched):
+        window = _renotify_minutes()
+        if window > 0:
+            since = (datetime.now(timezone.utc) - timedelta(minutes=window)).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
+            # Baca-lalu-kirim tidak atomik: dua dispatch bersamaan untuk pasangan
+            # yang sama dapat sama-sama melihat belum ada kiriman dan mengirim dua kali.
+            recent = db.last_sent_for_device_kind(
+                device["id"], problem.get("kind"), since,
+                exclude_problem_id=problem.get("id"),
+            )
 
     outcomes = []
 
     for rule in matched:
-        if recent and not rule.get("escalation_policy_id"):
-            db.add_action_log(
-                rule["id"], rule.get("channel_id"), device["id"], problem["id"],
-                "skipped",
-                f"Dalam jendela re-notifikasi {window} menit (kirim sukses terakhir {recent}).",
-            )
-            outcomes.append((rule["id"], False, "Dalam jendela re-notifikasi"))
-            continue
-
         if rule.get("escalation_policy_id"):
             try:
                 import escalation as escalation_engine
@@ -430,6 +428,15 @@ def dispatch_problem(problem):
             db.add_action_log(rule["id"], channel_row["id"], device["id"], problem["id"], "skipped",
                               "Kanal dinonaktifkan.")
             outcomes.append((rule["id"], False, "Kanal nonaktif"))
+            continue
+
+        if recent:
+            db.add_action_log(
+                rule["id"], channel_row["id"], device["id"], problem["id"],
+                "skipped",
+                f"Dalam jendela re-notifikasi {window} menit (kirim sukses terakhir {recent}).",
+            )
+            outcomes.append((rule["id"], False, "Dalam jendela re-notifikasi"))
             continue
 
         text = render_template(template_row["body"], problem, device)
