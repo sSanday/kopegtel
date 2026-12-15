@@ -333,8 +333,21 @@ class FakeRouterOS:
                     continue
 
                 if command == "/interface/ethernet/monitor":
-                    # Kunci "/interface/ethernet/monitor:<nama>" untuk balasan per port.
-                    monitor_key = f"/interface/ethernet/monitor:{params.get('name')}"
+                    # RouterOS hanya menerima pemilihan item lewat =.id= atau
+                    # =numbers=; query ?name= (khusus print) tidak menghasilkan baris.
+                    selector = params.get("numbers")
+                    if not selector and params.get(".id"):
+                        selector = params.get(".id")
+                        for row in self.rows.get("/interface/ethernet/print") or []:
+                            values = {}
+                            for word in row:
+                                if word.startswith("="):
+                                    key, _, value = word[1:].partition("=")
+                                    values[key] = value
+                            if values.get(".id") == params[".id"]:
+                                selector = values.get("name")
+                                break
+                    monitor_key = f"/interface/ethernet/monitor:{selector}"
                     rows = list(self.rows.get(monitor_key) or self.rows.get(command) or [])
                     for row in rows:
                         conn.sendall(encode_reply("!re", *row))

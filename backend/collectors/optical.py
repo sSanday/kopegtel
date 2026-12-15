@@ -4,7 +4,8 @@ Dua jalur, keduanya READ-ONLY dan selalu menutup koneksi:
 
 1. MikroTik RouterOS API (port 8728/8729):
    ``/interface/ethernet/print`` → port yang tidak disabled →
-   ``/interface/ethernet/monitor`` dengan kata ``?name=<port>`` dan ``=once=``.
+   ``/interface/ethernet/monitor`` dengan ``=.id=<item>`` dan ``=once=``.
+   ``?name=`` bukan pengganti: query itu hanya berlaku untuk ``print``.
    Port yang mengembalikan field ``sfp-*`` dianggap port optik.
    Nama field dan format nilai BEDA antar versi RouterOS (v6/v7) — parsing
    di bawah dibuat defensif: nilai tak dikenal → None (tampil "—"),
@@ -75,10 +76,15 @@ def _classify_trap(message):
     return "error"
 
 
-def _monitor_port(api, name):
-    """monitor satu port; kegagalan → None (port lain tetap diproses)."""
+def _monitor_port(api, item_id):
+    """monitor satu port lewat ``=.id=``; kegagalan → None (port lain tetap diproses).
+
+    Catatan RouterOS API: ``?name=`` hanya query untuk perintah ``print``.
+    Perintah ``monitor`` memilih item dengan ``=.id=`` (atau ``=numbers=``);
+    memakai ``?name=`` membuat router membalas nol baris tanpa error.
+    """
     try:
-        rows = list(api.rawCmd("/interface/ethernet/monitor", f"?name={name}", "=once="))
+        rows = list(api.rawCmd("/interface/ethernet/monitor", f"=.id={item_id}", "=once="))
     except Exception:
         return None
     if not rows:
@@ -160,7 +166,10 @@ def check_optical_mikrotik(config, skip_ports=None):
                 continue  # port mati → tidak dipantau
             if name in skip:
                 continue  # bukan optik, deteksi masih segar (evaluasi ulang tiap 1 jam)
-            mon = _monitor_port(api, name)
+            item_id = str(row.get(".id") or "").strip()
+            if not item_id:
+                continue  # tanpa .id tidak bisa dipilih untuk monitor
+            mon = _monitor_port(api, item_id)
             scanned.append(name)
             if mon is None:
                 continue  # kegagalan satu port tidak menggagalkan port lain

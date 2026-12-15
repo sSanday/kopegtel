@@ -26,9 +26,9 @@ def _sfp_rows(**overrides):
     sfp.update(overrides)
     return {
         "/interface/ethernet/print": [
-            attrs(name="sfp-sfpplus1", running="true", disabled="false"),
-            attrs(name="ether1", running="true", disabled="false"),
-            attrs(name="sfp-sfpplus2", running="true", disabled="false"),
+            attrs(**{".id": "*1", "name": "sfp-sfpplus1", "running": "true", "disabled": "false"}),
+            attrs(**{".id": "*2", "name": "ether1", "running": "true", "disabled": "false"}),
+            attrs(**{".id": "*3", "name": "sfp-sfpplus2", "running": "true", "disabled": "false"}),
         ],
         "/interface/ethernet/monitor:sfp-sfpplus1": [attrs(**sfp)],
         "/interface/ethernet/monitor:ether1": [attrs(**{"full-duplex": "true", "speed": "1Gbps"})],
@@ -38,6 +38,21 @@ def _sfp_rows(**overrides):
 
 def _config(port, password="secret", user="api"):
     return {"ip": "127.0.0.1", "port": port, "user": user, "password": password, "ssl": False}
+
+
+def test_monitor_uses_item_id_not_print_query():
+    """Regresi: ?name= hanya query print; monitor wajib memakai =.id=."""
+    class Api:
+        def __init__(self):
+            self.calls = []
+
+        def rawCmd(self, *args):
+            self.calls.append(args)
+            return [{"status": "link-ok"}]
+
+    api = Api()
+    assert optical._monitor_port(api, "*7") == {"status": "link-ok"}
+    assert api.calls == [("/interface/ethernet/monitor", "=.id=*7", "=once=")]
 
 
 def test_mikrotik_optical_success():
