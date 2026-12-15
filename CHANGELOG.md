@@ -6,6 +6,18 @@ Semua perubahan penting pada NMS Kopegtel Malang. Format mengikuti
 
 ## [Unreleased]
 
+## [v1.0.0-rc.2] - 2026-12-15
+
+### Added
+
+- alarm: jendela re-notifikasi per perangkat+jenis (`notification_renotify_minutes`,
+  default 15 menit, `0` = nonaktif) agar gangguan flapping tidak mengirim alarm berulang.
+
+### Notes
+
+- Aturan berbasis kebijakan eskalasi tidak terpengaruh; pengulangannya tetap diatur
+  `repeat_minutes` kebijakan.
+
 ## [v1.0.0-rc.1] - 2026-12-15
 
 Release candidate pertama untuk pilot NMS Kopegtel Malang. Tag ini
