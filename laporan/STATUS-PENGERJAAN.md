@@ -43,10 +43,9 @@ Menyelesaikan revisi laporan Kerja Praktik NMS Kopegtel Malang berdasarkan dokum
 ## Belum selesai
 - Foto kegiatan dan dokumen Lampiran 1 sampai 7 belum tersedia; halaman lampiran baru memuat judul dan placeholder.
 - Nama dan NIP/NIDN dosen penguji serta nama pembimbing lapangan belum diisi.
-- Penilaian formal Tim IT atas kegunaan alarm belum ada; laporan hanya menyatakan bahwa jalur notifikasi terbukti bekerja.
+- Rincian penilaian Tim IT per problem dan konfirmasi spesifik episode insiden belum tersedia.
 - Tanggal riwayat artikel berasal dari gambar yang diberikan pengguna dan belum dikonfirmasi editor jurnal.
 - Pembacaan akhir seluruh dokumen oleh penulis atau pembimbing.
-- Perubahan belum di-commit.
 
 ## Pertanyaan yang masih diperlukan
 - Tidak ada pertanyaan baru; data administratif yang belum tersedia tetap ditandai placeholder.
@@ -68,14 +67,14 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 
 - **Selesai:** seluruh perubahan dikomit dalam 15 commit pada 15 Desember 2026; `CHANGELOG.md` dibuat; audit ship-gate ditriase; snapshot pilot baru diambil dari salinan database read-only; tag `v1.0.0-rc.1` disiapkan.
 - **Snapshot:** `laporan/snapshot-pilot-20261215/` dibuat 15 Desember 2026 pukul 11.27 WIB dari backup `nms-20261215-042627.db` (SQLite backup API, `integrity_check: ok`). Data berlaku sampai 11.26 WIB; tanggal 15 Desember belum penuh.
-- **Angka snapshot baru (26 Nov-15 Des):** 17.550 pemeriksaan dari 3 perangkat; online 15.380 (87,6%), degraded 66, offline 2.104; 393 problem (328 high, 64 average, 1 warning), 5 terbuka dan 388 selesai; MTTD median 0,0 detik (365 sampel); latensi alarm median 2,0 detik (141 sampel); MTTR median 1,0 menit, rata-rata 41,3 menit; cakupan jam kerja 64,10 dari 120,5 jam (53,2%); 16 hari berdata.
-- **Alarm:** 141 alarm produksi (137 terkirim, 4 gagal), 1 uji kanal. Empat kegagalan terjadi 15 Desember pukul 10.28 WIB saat Telegram tidak terjangkau; bukan kegagalan logika alarm. Kolom "Berguna?" masih menunggu Tim IT.
+- **Angka snapshot baru (26 Nov-15 Des):** 17.550 pemeriksaan dari 3 perangkat; online 15.380 (87,6%), degraded 66, offline 2.104; 393 problem (328 high, 64 average, 1 warning), 5 terbuka dan 388 selesai; MTTD median 0,0 detik (365 sampel); latensi alarm median 2,0 detik (137 sampel `sent`; laporan otomatis 11.27 masih mencetak 141 sampel); MTTR median 1,0 menit, rata-rata 41,3 menit; cakupan jam kerja 64,10 dari 120,5 jam (53,2%); 16 hari berdata.
+- **Alarm:** 141 alarm produksi (137 terkirim, 4 gagal), 1 uji kanal. Empat kegagalan terdiri atas satu pada 14 Desember pukul 13.26 WIB (#531) dan tiga pada 15 Desember pukul 10.28 WIB (#537-#539) saat Telegram tidak terjangkau; bukan kegagalan logika alarm. Kolom "Berguna?" pada snapshot masih kosong; pembaruan penilaian Tim IT 16 Desember 2026 dicatat di bagian akhir.
 - **Fiber:** 0 prediksi pada periode ini; bukan angka nol yang berarti aman.
 - **Ship-gate:** 7 pemeriksaan FAIL (2 CRITICAL) semuanya false positive setelah triase; tidak ada CRITICAL nyata. Rincian bukti di `laporan/shipgate-20261215.md`.
 - **Verifikasi:** `pytest`, `pip-audit -r requirements.lock`, dan `pip check` dijalankan ulang 15 Desember 2026 sebelum tag.
 - **Catatan:** angka pilot 9 Desember di bagian atas tetap historis dan tidak boleh dicampur dengan snapshot 15 Desember. Laporan KP yang sudah ada masih memakai cutoff 9 Desember.
 - **Restart:** server port 5000 sudah di-restart 15 Desember 2026 pukul 11.55 WIB (PID 8664/6228); `/healthz` mengembalikan `ok`, poller aktif, ketiga perangkat online, dan indeks `idx_checks_device_time` aktif.
-- **Belum terverifikasi:** penilaian alarm oleh Tim IT; foto dan data administratif lampiran.
+- **Belum terverifikasi:** foto dan data administratif lampiran; rincian penilaian alarm per problem dan sifat episode tiga perangkat (lihat bagian akhir).
 - **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini) dan `laporan/snapshot-pilot-20261215/manifest.json`.
 
 ## Jendela re-notifikasi alarm dan verifikasi tag (15 Desember 2026)
@@ -91,6 +90,17 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 - **Serah terima arsip:** salinan di `F:\Laporan\serah-terima-20261215\snapshot-pilot-20261215.zip` dengan hash SHA-256 sama (`8572a80d...3e11`) dan `SHA256SUMS.txt` di folder yang sama. Zip bersifat gitignored sehingga database pilot tidak ikut ter-push; sengaja disalin ke disk lokal, bukan OneDrive.
 - **Bukti alarm produksi (15 Desember 2026):** tangkapan layar Telegram bot `kopegtell` menunjukkan lima alarm terkirim: AVERAGE ONT Utama 14:26:27, AVERAGE Mikrotik Utama 14:26:36, AVERAGE ONT Utama 14:32:27, HIGH Kopegtel Web 14:32:28, dan AVERAGE Mikrotik Utama 14:32:33 WIB. Ini menutup pertanyaan apakah jalur problem baru → alarm produksi terpicu lagi setelah restart 11.55. Ada satu pesan tambahan pada 14:26:27 berformat pendek ("Masalah: Kopegtel Web: latensi 489 ms") yang belum jelas asalnya — kemungkinan template aturan lain; perlu konfirmasi bila relevan.
 - **Restart aktivasi rc.2:** server dihentikan 15.36.47 dan dinyalakan ulang oleh supervisor otomatis 15.37.25; sehat 15.38.32 dengan PID 7456 (`venv python backend/serve.py --port 5000`), `GET /healthz` → 200 `{"status":"ok"}`, poller 8 worker aktif. Log: `logs/nms-serve-20261215-153725.err.log` dan `logs/nms-autostart.log`. Kode yang berjalan kini mencakup rc.2 (start 15.37 > commit terakhir 15.12).
-- **Belum terverifikasi:** efektivitas jendela re-notifikasi pada lalu lintas nyata setelah restart (perlu pengamatan alarm ONT/Mikrotik berikutnya); asal pesan pendek 14:26:27; penilaian Tim IT atas kegunaan alarm.
+- **Belum terverifikasi:** efektivitas penekanan jendela re-notifikasi pada lalu lintas nyata; rincian penilaian Tim IT per problem; konfirmasi spesifik episode; foto dan data administratif lampiran. Catatan 16 Desember 2026: isi dan waktu pesan pendek 14:26:27 cocok dengan problem #544 yang alarmnya tercatat terkirim (format pendek belum terjelaskan); penilaian Tim IT sudah diterima secara umum; folder `laporan/` sudah dipulihkan dari HEAD (lihat bagian akhir).
 - **Langkah berikutnya:** amati alarm berikutnya; bila perangkat+jenis yang sama alarm lagi dalam 15 menit, pastikan tidak ada pesan baru dan `action_log` mencatat `skipped`.
 - **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` (bagian ini), `docs/superpowers/specs/2026-12-15-jendela-renotifikasi-alarm-design.md`, dan `docs/superpowers/plans/2026-12-15-jendela-renotifikasi-alarm.md`.
+
+## Verifikasi pasca-cutoff dan penilaian Tim IT (16 Desember 2026)
+
+- **Selesai:** penilaian Tim IT diterima melalui pengguna; lima alarm setelah cutoff diverifikasi ke database live; pengamatan jendela re-notifikasi rc.2 dilakukan; folder `laporan/` dipulihkan dari HEAD; `docs/LAPORAN-DAMPAK.md` diperbarui.
+- **Penilaian Tim IT:** disampaikan pengguna 16 Desember 2026 bahwa Tim IT menyatakan alarm berguna. Pernyataan bersifat umum dan belum dirinci per problem. Di `docs/LAPORAN-DAMPAK.md` bagian 4.4, Tabel 6 memakai `umum: berguna` untuk contoh alarm terkirim dan `tidak terkirim` untuk contoh alarm gagal; hanya kriteria "Alarm berguna" yang dicatat terpenuhi melalui pernyataan tersebut. Kriteria "Insiden nyata" tetap berstatus kandidat yang perlu konfirmasi spesifik. Kolom `berguna` pada `alarm.csv` arsip tetap kosong agar checksum snapshot tidak berubah.
+- **Alarm setelah cutoff (database live, dibaca 16 Desember 2026):** 10 alarm produksi `sent` pada 15 Desember 2026 pukul 14.09-14.32 WIB (problem #540-#549). Lima alarm tangkapan layar cocok: #545 AVERAGE ONT Utama (problem 14.26.27, terkirim 14.26.30), #546 AVERAGE Mikrotik Utama (14.26.36, terkirim 14.26.37), #547 AVERAGE ONT Utama (14.32.27, terkirim 14.32.30), #548 HIGH Kopegtel Web (14.32.28, terkirim 14.32.30), dan #549 AVERAGE Mikrotik Utama (14.32.33, terkirim 14.32.35). Pesan pendek 14.26.27 "Masalah: Kopegtel Web: latensi 489 ms" memiliki isi dan waktu yang cocok dengan problem #544 (`high_latency`, average) yang alarmnya tercatat terkirim 14.26.30; format pendeknya belum terjelaskan karena aturan dan template aktif memakai format panjang. Alarm #540-#543 terkirim 14.09-14.13 dan ada satu uji kanal pukul 13.22.46. Semua alarm produksi di luar 141 alarm snapshot.
+- **Jendela re-notifikasi rc.2:** aktif sejak restart 15 Desember 15.37.25 WIB. Pengamatan database live sampai 16 Desember 2026 pukul 15.43 WIB: 0 baris `skipped`; 16 Desember 09.54.49-57 tiga alarm `device_down` gagal karena `URLError` (#550-#552; log `logs/nms-serve-20261216-091528.err.log`), status `failed` tidak dihitung sebagai kiriman sukses; 16 Desember 13.09.42 #553, 13.58.53 #554, dan 15.38.37 #555 (Kopegtel Web, `device_down`) terkirim. Jarak #553-#554 49,2 menit dan #554-#555 99,7 menit, sehingga kedua jarak melewati jendela 15 menit. Tidak ada pasangan perangkat+jenis sama yang terkirim dalam 15 menit; penekanan alarm berulang di dalam 15 menit belum teruji pada lalu lintas nyata.
+- **Berkas:** `laporan/` dipulihkan dari HEAD; perubahan pada `docs/LAPORAN-DAMPAK.md` dan `laporan/STATUS-PENGERJAAN.md`; arsip snapshot dan SHA-256 tidak diubah.
+- **Belum terverifikasi:** efektivitas penekanan jendela re-notifikasi pada alarm berulang dalam 15 menit; rincian penilaian Tim IT per problem; konfirmasi spesifik episode 7 Desember dan 74 episode tiga perangkat; foto dan data administratif lampiran.
+- **Langkah berikutnya:** lanjutkan pengamatan `action_log` sampai ada pasangan perangkat+jenis sama yang alarm lagi dalam 15 menit dan baris `skipped` muncul; minta rincian Tim IT bila penilaian per problem diperlukan.
+- **File kesinambungan:** `laporan/STATUS-PENGERJAAN.md` dan `docs/LAPORAN-DAMPAK.md`.
