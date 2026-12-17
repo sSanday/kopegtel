@@ -1,6 +1,6 @@
 # Laporan Dampak Pilot NMS Kopegtel
 
-**Status:** selesai, berbasis snapshot 15 Desember 2026 pukul 11.26 WIB. Penilaian Tim IT dan bukti setelah cutoff ditambahkan 16 Desember 2026 dan dicatat terpisah dari angka snapshot.
+**Status:** selesai, berbasis snapshot 15 Desember 2026 pukul 11.26 WIB. Penilaian Tim IT dan bukti setelah cutoff ditambahkan 16-17 Desember 2026 dan dicatat terpisah dari angka snapshot.
 **Periode:** 26 November sampai 15 Desember 2026 (Asia/Jakarta).
 **Cutoff:** 15 Desember 2026 pukul 11.26 WIB (waktu potong data).
 **Zona waktu:** Waktu Indonesia Barat (WIB).
@@ -109,7 +109,7 @@ Tiga problem `device_down` terbuka karena ketiga perangkat tercatat tidak meresp
 
 Lima problem diakui (`ack`) oleh `admin`. Tiga problem `device_down` pada 7 Desember pukul 10.32 diakui pukul 11.04, dan dua temuan konfigurasi router pada 9 Desember diakui pukul 15.39. Tanda akui itu menunjukkan adanya respons manusia, tetapi belum membuktikan bahwa respons tersebut dipicu oleh alarm.
 
-Pengelompokan atas 390 problem `device_down` dan `high_latency` (tanpa tiga temuan konfigurasi) menghasilkan 143 episode. Sebanyak 74 episode melibatkan ketiga perangkat, 28 episode melibatkan dua perangkat, dan 41 episode hanya melibatkan satu perangkat. Pola 74 episode tiga perangkat lebih konsisten dengan koneksi laptop NMS yang terputus daripada tiga perangkat mati bersamaan. Pola ini perlu dikonfirmasi Tim IT dan belum menjadi kesimpulan final.
+Pengelompokan atas 390 problem `device_down` dan `high_latency` (tanpa tiga temuan konfigurasi) menghasilkan 143 episode. Sebanyak 74 episode melibatkan ketiga perangkat, 28 episode melibatkan dua perangkat, dan 41 episode hanya melibatkan satu perangkat. Daftar lengkap ada di `laporan/lampiran/episode-5menit-20261215.csv`. Pola 74 episode tiga perangkat lebih konsisten dengan koneksi laptop NMS yang terputus daripada tiga perangkat mati bersamaan. Episode 7 Desember pukul 10.32-11.06 (problem #338 sampai #340) menunjukkan ketiga perangkat offline dalam 28 detik dan pulih dalam 9 detik; pola ini konsisten dengan gangguan jalur bersama, tetapi penyebabnya belum dikonfirmasi. Pola ini perlu dikonfirmasi Tim IT dan belum menjadi kesimpulan final.
 
 ### 3.4 Deteksi dan waktu respons
 
@@ -157,11 +157,11 @@ Empat alarm gagal setelah tiga percobaan dengan pesan "Gagal menghubungi Telegra
 
 ### 4.3 Alarm setelah cutoff
 
-Setelah cutoff, database live mencatat 10 alarm produksi tambahan yang semuanya berstatus `sent` pada 15 Desember 2026 pukul 14.09-14.32 WIB, yaitu problem #540 sampai #549. Lima di antaranya cocok dengan tangkapan layar Telegram: #545 AVERAGE ONT Utama (problem tercatat 14.26.27, alarm terkirim 14.26.30), #546 AVERAGE Mikrotik Utama (tercatat 14.26.36, terkirim 14.26.37), #547 AVERAGE ONT Utama (tercatat 14.32.27, terkirim 14.32.30), #548 HIGH Kopegtel Web (tercatat 14.32.28, terkirim 14.32.30), dan #549 AVERAGE Mikrotik Utama (tercatat 14.32.33, terkirim 14.32.35). Pesan pendek "Masalah: Kopegtel Web: latensi 489 ms" pada 14.26.27 memiliki isi dan waktu yang cocok dengan problem #544 (`high_latency`, average), yang alarmnya tercatat terkirim pukul 14.26.30 WIB. Asal format pendek pesan tersebut belum dapat dijelaskan karena aturan dan template aktif memakai format panjang, sehingga kaitannya dengan #544 baru berupa kecocokan bukti. Database mencatat pula alarm #540 sampai #543 pada pukul 14.09-14.13 WIB dan satu uji kanal terpisah pukul 13.22.46 WIB. Seluruh alarm produksi tersebut berada di luar 141 alarm snapshot dan tidak mengubah angka laporan.
+Setelah cutoff, database live mencatat 10 alarm produksi tambahan yang semuanya berstatus `sent` pada 15 Desember 2026 pukul 14.09-14.32 WIB, yaitu problem #540 sampai #549. Lima di antaranya cocok dengan tangkapan layar Telegram: #545 AVERAGE ONT Utama (problem tercatat 14.26.27, alarm terkirim 14.26.30), #546 AVERAGE Mikrotik Utama (tercatat 14.26.36, terkirim 14.26.37), #547 AVERAGE ONT Utama (tercatat 14.32.27, terkirim 14.32.30), #548 HIGH Kopegtel Web (tercatat 14.32.28, terkirim 14.32.30), dan #549 AVERAGE Mikrotik Utama (tercatat 14.32.33, terkirim 14.32.35). Baris "Masalah: Kopegtel Web: latensi 489 ms" pada 14.26.27 adalah baris ketiga template `Pilot - alert high` (ID 2), yang berbunyi `[NMS Kopegtel] {severity}`, `Perangkat: {perangkat} ({ip})`, `Masalah: {pesan}`, dan `Waktu kirim: {waktu}`. Template itu dibuat 9 Desember 2026 pukul 11.00.17 WIB dan tidak berubah sampai verifikasi 17 Desember 2026. Problem #544 (`high_latency`, average) memiliki pesan yang sama dan alarmnya tercatat terkirim pukul 14.26.30 WIB. Dengan demikian tidak ada format pendek terpisah; baris tersebut adalah bagian dari template panjang. Empat alarm pertama (#540 sampai #543) terkirim pukul 14.09-14.13 WIB; selain itu ada satu uji kanal terpisah pukul 13.22.46 WIB. Seluruh alarm produksi tersebut berada di luar 141 alarm snapshot dan tidak mengubah angka laporan.
 
 ### 4.4 Penilaian Tim IT
 
-Tim IT menyatakan alarm produksi berguna. Pernyataan tersebut disampaikan melalui pengguna pada 16 Desember 2026 dan bersifat umum, belum dirinci per problem. Atas dasar itu, kriteria minimal satu alarm berguna dinilai terpenuhi. Tabel 6 memuat contoh alarm. Untuk tiga alarm terkirim, kolom "Berguna?" diisi `umum: berguna`, bukan penilaian per problem; untuk dua alarm gagal, kolom diisi `tidak terkirim` karena tidak sampai ke Telegram. Kolom `berguna` pada `alarm.csv` arsip tetap dikosongkan agar checksum snapshot tidak berubah; penilaian dicatat pada laporan ini.
+Tim IT menyatakan alarm produksi berguna. Pernyataan tersebut disampaikan melalui pengguna pada 16 Desember 2026 dan bersifat umum, belum dirinci per problem. Atas dasar itu, kriteria minimal satu alarm berguna dinilai terpenuhi. Tabel 6 memuat contoh alarm. Untuk tiga alarm terkirim, kolom "Berguna?" diisi `umum: berguna`, bukan penilaian per problem; untuk dua alarm gagal, kolom diisi `tidak terkirim` karena tidak sampai ke Telegram. Kolom `berguna` pada `alarm.csv` arsip tetap dikosongkan agar checksum snapshot tidak berubah; penilaian dicatat pada laporan ini. Paket konfirmasi per problem dan episode disiapkan di `laporan/konfirmasi-tim-it-20261216.md`; sampai paket diisi, penilaian tetap bersifat umum.
 
 **Tabel 6. Contoh alarm produksi dan status penilaian Tim IT**
 
@@ -175,7 +175,11 @@ Tim IT menyatakan alarm produksi berguna. Pernyataan tersebut disampaikan melalu
 
 ### 4.5 Pengamatan jendela re-notifikasi rc.2
 
-Jendela re-notifikasi rc.2 aktif setelah server dinyalakan ulang 15 Desember 2026 pukul 15.37 WIB dan sehat pukul 15.38 WIB. Pengamatan database live sampai 16 Desember 2026 pukul 15.43 WIB belum menemukan baris `action_log` berstatus `skipped` akibat jendela ini. Pada 16 Desember pukul 09.54, tiga alarm `device_down` gagal dikirim karena gangguan koneksi Telegram (problem #550 sampai #552). Karena jendela hanya menghitung kiriman `sent`, kegagalan tersebut tidak menekan pengiriman berikutnya. Alarm `device_down` Kopegtel Web terkirim pukul 13.09.42 (#553), 13.58.53 (#554), dan 15.38.37 (#555). Jarak #553 ke #554 adalah 49,2 menit dan #554 ke #555 99,7 menit. Kedua jarak itu melewati jendela 15 menit, sehingga ketiga alarm terkirim dan belum menguji penekanan; tidak ada pasangan perangkat dan jenis yang sama yang terkirim dalam 15 menit. Efektivitas penekanan alarm berulang di dalam 15 menit karena itu belum teramati pada lalu lintas nyata dan pengamatan perlu dilanjutkan. Seluruh kejadian ini di luar angka snapshot.
+Jendela re-notifikasi rc.2 aktif setelah server dinyalakan ulang 15 Desember 2026 pukul 15.37 WIB dan sehat pukul 15.38 WIB. Pengamatan database live sampai 17 Desember 2026 pukul 09.21 WIB belum menemukan baris `action_log` berstatus `skipped` akibat jendela ini. Pada 16 Desember pukul 09.54, tiga alarm `device_down` gagal dikirim karena gangguan koneksi Telegram (problem #550 sampai #552). Karena jendela hanya menghitung kiriman `sent`, kegagalan tersebut tidak menekan pengiriman berikutnya. Alarm `device_down` Kopegtel Web terkirim pukul 13.09.42 (#553), 13.58.53 (#554), dan 15.38.37 (#555). Jarak #553 ke #554 adalah 49,2 menit dan #554 ke #555 99,7 menit, sehingga tidak ada pasangan perangkat dan jenis yang sama dalam 15 menit setelah aktivasi.
+
+Efektivitas jendela diukur melalui replay data nyata. Dari 150 kiriman produksi berstatus `sent` pada aturan #2, 37 kiriman (24,7%) akan tertahan jika jendela 15 menit berlaku sepanjang periode; 113 tetap terkirim. Contoh paling jelas terjadi 15 Desember sebelum rc.2 aktif: #545 dan #547 (ONT Utama, `high_latency`) berjarak 6,0 menit, sedangkan #546 dan #549 (Mikrotik Utama, `high_latency`) berjarak 6,0 menit. Kedua alarm yang lebih baru (#547 dan #549) akan tertahan oleh jendela. Replay memakai aturan yang sama dengan kode: pasangan perangkat dan jenis, hanya status `sent`, dan patokan kiriman sukses terakhir. Rincian ada di `laporan/lampiran/replay-renotifikasi-20261216.csv`.
+
+Replay adalah penghitungan ulang data historis, bukan pengamatan live. Setelah aktivasi rc.2, belum ada pasangan dalam 15 menit sehingga baris `skipped` belum muncul. Pemantauan otomatis read-only dijadwalkan setiap 30 menit sampai 23 Desember 2026 pukul 17.00 WIB untuk menangkap bukti live tersebut. Seluruh kejadian ini di luar angka snapshot.
 
 ## 5. Prediksi fiber: hasil versus kenyataan
 
@@ -198,7 +202,7 @@ Status bagian ini belum terverifikasi. Angka 0 berarti tidak ada bukti yang dapa
 - Uji kanal dilaporkan terpisah dan tidak dihitung sebagai alarm produksi.
 - Angka `n/a` dan sel kosong pada CSV berarti bukti belum tersedia, bukan nol.
 - Pada snapshot, kolom "Berguna?" di CSV masih kosong karena penilaian Tim IT baru diterima 16 Desember 2026. Penilaian umum dicatat di bagian 4.4; rincian per problem belum tersedia.
-- Jendela re-notifikasi alarm (rc.2) baru aktif setelah server dinyalakan ulang pada 15 Desember 2026 pukul 15.37 WIB (sehat pukul 15.38 WIB), setelah cutoff. Sampai 16 Desember 2026 pukul 15.43 WIB belum ada alarm berulang pada perangkat dan jenis yang sama dalam 15 menit sehingga baris `skipped` belum muncul. Efektivitas penekanan belum teruji pada lalu lintas nyata dan tidak termasuk angka laporan ini.
+- Jendela re-notifikasi alarm (rc.2) baru aktif setelah server dinyalakan ulang pada 15 Desember 2026 pukul 15.37 WIB (sehat pukul 15.38 WIB), setelah cutoff. Sampai 17 Desember 2026 pukul 09.21 WIB belum ada alarm berulang pada perangkat dan jenis yang sama dalam 15 menit sehingga baris `skipped` belum muncul. Replay 150 kiriman produksi memperkirakan 37 kiriman (24,7%) akan tertahan, tetapi angka itu bukan pengamatan live. Efektivitas live belum teruji dan tidak termasuk angka laporan ini.
 
 ### 6.2 Catatan selisih angka
 
@@ -214,11 +218,11 @@ Angka snapshot 9 Desember 2026 pukul 09.55 (10.657 pemeriksaan, 248 problem, cak
 
 ### 7.1 Yang terbukti
 
-NMS mencatat 17.550 pemeriksaan dari tiga perangkat pada 16 hari berdata dan membuat 393 problem. Sebanyak 388 problem selesai dan 5 terbuka pada cutoff. Jalur alarm produksi bekerja: 137 alarm terkirim ke Telegram `kopegtell` dengan latensi median 2,0 detik, dan alarm pertama terkirim 3 detik setelah problem #399 tercatat pada 9 Desember 2026 pukul 11.10.07 WIB. Data dapat dilacak ke salinan baca saja dan CSV pendukung. Tim IT juga menyatakan bahwa alarm produksi berguna (pernyataan umum, 16 Desember 2026). Verifikasi database setelah cutoff mencatat 10 alarm produksi terkirim tambahan pada 15 Desember pukul 14.09-14.32 WIB, termasuk lima alarm yang sebelumnya hanya berupa tangkapan layar.
+NMS mencatat 17.550 pemeriksaan dari tiga perangkat pada 16 hari berdata dan membuat 393 problem. Sebanyak 388 problem selesai dan 5 terbuka pada cutoff. Jalur alarm produksi bekerja: 137 alarm terkirim ke Telegram `kopegtell` dengan latensi median 2,0 detik, dan alarm pertama terkirim 3 detik setelah problem #399 tercatat pada 9 Desember 2026 pukul 11.10.07 WIB. Data dapat dilacak ke salinan baca saja dan CSV pendukung. Tim IT juga menyatakan bahwa alarm produksi berguna (pernyataan umum, 16 Desember 2026). Verifikasi database setelah cutoff mencatat 10 alarm produksi terkirim tambahan pada 15 Desember pukul 14.09-14.32 WIB, termasuk lima alarm yang sebelumnya hanya berupa tangkapan layar. Replay 150 kiriman produksi sampai 16 Desember 2026 menunjukkan 37 kiriman (24,7%) akan tertahan oleh jendela 15 menit; contohnya #547 dan #549 yang berjarak 6,0 menit dari kiriman sejenis. Angka ini berasal dari penghitungan ulang data historis, bukan pengamatan live.
 
 ### 7.2 Yang belum terbukti
 
-Kegunaan alarm sudah dikonfirmasi secara umum oleh Tim IT, tetapi belum dirinci per problem dan belum menjadi konfirmasi spesifik episode insiden. Prediksi fiber belum dapat dinilai karena tidak ada link, prediksi, atau data DDM pada periode ini. Sifat 74 episode tiga perangkat tetap merupakan interpretasi yang belum dikonfirmasi secara spesifik: pola tersebut lebih konsisten dengan koneksi laptop NMS terputus daripada tiga perangkat mati bersamaan. Cakupan jam kerja 53,2% membatasi generalisasi hasil ke luar waktu teramati, dan target 10 perangkat belum tercapai karena pilot hanya mencakup tiga perangkat.
+Kegunaan alarm sudah dikonfirmasi secara umum oleh Tim IT, tetapi belum dirinci per problem dan belum menjadi konfirmasi spesifik episode insiden. Efektivitas jendela re-notifikasi pada lalu lintas live juga belum teramati karena belum ada pasangan dalam 15 menit setelah aktivasi; angka replay 24,7% bukan bukti live. Prediksi fiber belum dapat dinilai karena tidak ada link, prediksi, atau data DDM pada periode ini. Sifat 74 episode tiga perangkat tetap merupakan interpretasi yang belum dikonfirmasi secara spesifik: pola tersebut lebih konsisten dengan koneksi laptop NMS terputus daripada tiga perangkat mati bersamaan. Cakupan jam kerja 53,2% membatasi generalisasi hasil ke luar waktu teramati, dan target 10 perangkat belum tercapai karena pilot hanya mencakup tiga perangkat.
 
 ### 7.3 Status kriteria pilot
 
@@ -236,10 +240,10 @@ Pernyataan Tim IT disampaikan melalui pengguna pada 16 Desember 2026 dan bersifa
 
 ### 7.4 Rekomendasi
 
-1. Tim IT merinci alarm yang dinilai berguna dan mengonfirmasi sifat episode 7 Desember pukul 10.32-11.06 serta 74 episode tiga perangkat.
+1. Tim IT mengisi paket konfirmasi `laporan/konfirmasi-tim-it-20261216.md` untuk merinci alarm yang dinilai berguna dan mengonfirmasi episode 7 Desember pukul 10.32-11.06 (episode 67) serta 74 episode tiga perangkat.
 2. Penambahan perangkat dipertimbangkan jika pilot ingin mencapai target 10 perangkat. Penambahan link fiber dengan port SFP/DDM diperlukan jika prediksi ingin dinilai.
 3. Koneksi dan waktu aktif laptop NMS dijaga agar cakupan jam kerja meningkat. Jeda panjang tidak hanya menurunkan cakupan, tetapi juga mendistorsi MTTD dan MTTR.
-4. Pengamatan jendela re-notifikasi 15 menit dilanjutkan sampai alarm berulang pada perangkat dan jenis yang sama muncul dalam 15 menit. Jika pesan masih terlalu sering, nilai dapat diubah melalui pengaturan; nilai 0 menonaktifkan jendela.
+4. Pengamatan jendela re-notifikasi 15 menit dilanjutkan sampai alarm berulang pada perangkat dan jenis yang sama muncul dalam 15 menit. Replay 150 kiriman menunjukkan 37 kiriman (24,7%) akan tertahan; pemantauan otomatis berjalan setiap 30 menit sampai 23 Desember 2026. Jika pesan masih terlalu sering, nilai dapat diubah melalui pengaturan; nilai 0 menonaktifkan jendela.
 5. Kegagalan kanal Telegram dipisahkan dari kegagalan logika alarm. Log `failed` dan percobaan ulang dipertahankan agar gangguan koneksi tidak disalahartikan sebagai problem yang tidak terdeteksi.
 
 ## 8. Lampiran
@@ -277,3 +281,13 @@ WHERE problem_id IS NOT NULL
   AND COALESCE(detail, '') NOT LIKE 'Uji kirim:%'
 GROUP BY problem_id;
 ```
+
+### 8.3 Berkas analisis tambahan
+
+Berkas berikut berada di luar arsip snapshot dan tidak mengubah checksum arsip:
+
+- `laporan/lampiran/episode-5menit-20261215.csv`: 143 episode dari 390 problem `device_down` dan `high_latency`. Problem diurutkan menurut `started_at`; problem yang berjarak 5 menit atau kurang dari problem sebelumnya digabung.
+- `laporan/lampiran/replay-renotifikasi-20261216.csv`: 150 kiriman produksi pada aturan #2 dengan penanda `would_suppress`. Replay menghitung pasangan perangkat dan jenis yang sama, hanya status `sent`, dan memakai kiriman sukses terakhir sebagai patokan.
+- `laporan/konfirmasi-tim-it-20261216.md`: paket konfirmasi per alarm dan episode untuk Tim IT. Kolom penilaian sengaja kosong sampai diisi reviewer.
+
+Replay dan daftar episode adalah alat analisis, bukan data operasional baru. Angka snapshot tetap 141 alarm produksi, 137 di antaranya `sent`.
