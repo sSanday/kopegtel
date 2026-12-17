@@ -91,6 +91,11 @@ Jangan menjalankan `pytest` atau `loadtest` saat produksi memakai database
 yang sama — keduanya memakai database sementara, tetapi beban CPU/IO tetap
 berpengaruh. Skrip pengembangan lain ada di `tools/dev/`.
 
+## Laporan pilot
+
+Laporan dampak pilot NMS Kopegtel ada di [docs/LAPORAN-DAMPAK.md](docs/LAPORAN-DAMPAK.md).
+Daftar artefak, batas bukti yang masih terbuka, dan langkah serah terima untuk
+Tim IT dirangkum di [laporan/README.md](laporan/README.md).
 
 ## Variabel .env
 
@@ -409,6 +414,7 @@ tests/              pytest; fake RouterOS HANYA di sini
 tools/              util dev/QA (package.py, route_map.py, loadtest.py, pilot_connectivity.py, pilot_report.py)
 tools/dev/          skrip pengembangan satu-kali (tidak dipakai produksi)
 docs/               SKALA.md, TEMUAN.md, LAPORAN-DAMPAK.md, route-map.baseline.txt
+laporan/            laporan dampak pilot, snapshot, lampiran, paket konfirmasi
 logs/               nms.log (rotasi 5 × 10 MB, git-ignored)
 backups/            backup DB (git-ignored)
 ```

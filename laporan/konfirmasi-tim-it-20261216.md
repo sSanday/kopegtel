@@ -4,7 +4,7 @@
 
 **Sumber data:**
 - Snapshot pilot 15 Desember 2026 pukul 11.26 WIB: `laporan/snapshot-pilot-20261215/`.
-- Database live read-only sampai 17 Desember 2026 pukul 09.21 WIB: `backend/nms.db`.
+- Database live read-only sampai 17 Desember 2026 pukul 09.59 WIB: `backend/nms.db`.
 - Analisis episode: `laporan/lampiran/episode-5menit-20261215.csv`.
 - Replay jendela re-notifikasi: `laporan/lampiran/replay-renotifikasi-20261216.csv`.
 

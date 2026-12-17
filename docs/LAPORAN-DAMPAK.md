@@ -1,13 +1,14 @@
 # Laporan Dampak Pilot NMS Kopegtel
 
-**Status:** selesai, berbasis snapshot 15 Desember 2026 pukul 11.26 WIB. Penilaian Tim IT dan bukti setelah cutoff ditambahkan 16-17 Desember 2026 dan dicatat terpisah dari angka snapshot.
+**Status:** final untuk cutoff snapshot 15 Desember 2026 pukul 11.26 WIB. Penilaian Tim IT dan bukti setelah cutoff dicatat terpisah dari angka snapshot.
+**Verifikasi terakhir:** 17 Desember 2026 pukul 09.59 WIB (database live dibaca read-only; snapshot dan checksum tidak berubah).
 **Periode:** 26 November sampai 15 Desember 2026 (Asia/Jakarta).
 **Cutoff:** 15 Desember 2026 pukul 11.26 WIB (waktu potong data).
 **Zona waktu:** Waktu Indonesia Barat (WIB).
 **Sumber:** `backend/nms.db`, dibaca dalam mode baca saja oleh `tools/pilot_report.py`.
 **Snapshot:** salinan database pada 15 Desember 2026 pukul 11.27.13 WIB, dibuat dari berkas cadangan `nms-20261215-042627.db` (SQLite backup API, `integrity_check: ok`); berkas pendukung tersimpan dalam arsip `F:\Laporan\serah-terima-20261215\snapshot-pilot-20261215.zip`.
 
-> Seluruh angka berasal dari database pilot dan catatan kegiatan (logbook). Tidak ada data sintetis. Nilai `n/a` berarti bukti belum tersedia, bukan nol.
+> Seluruh angka snapshot berasal dari database pilot; data uji beban perangkat tiruan di `docs/SKALA.md` tidak dipakai. Nilai `n/a` berarti bukti belum tersedia, bukan nol.
 
 ## Ringkasan
 
@@ -175,7 +176,7 @@ Tim IT menyatakan alarm produksi berguna. Pernyataan tersebut disampaikan melalu
 
 ### 4.5 Pengamatan jendela re-notifikasi rc.2
 
-Jendela re-notifikasi rc.2 aktif setelah server dinyalakan ulang 15 Desember 2026 pukul 15.37 WIB dan sehat pukul 15.38 WIB. Pengamatan database live sampai 17 Desember 2026 pukul 09.21 WIB belum menemukan baris `action_log` berstatus `skipped` akibat jendela ini. Pada 16 Desember pukul 09.54, tiga alarm `device_down` gagal dikirim karena gangguan koneksi Telegram (problem #550 sampai #552). Karena jendela hanya menghitung kiriman `sent`, kegagalan tersebut tidak menekan pengiriman berikutnya. Alarm `device_down` Kopegtel Web terkirim pukul 13.09.42 (#553), 13.58.53 (#554), dan 15.38.37 (#555). Jarak #553 ke #554 adalah 49,2 menit dan #554 ke #555 99,7 menit, sehingga tidak ada pasangan perangkat dan jenis yang sama dalam 15 menit setelah aktivasi.
+Jendela re-notifikasi rc.2 aktif setelah server dinyalakan ulang 15 Desember 2026 pukul 15.37 WIB dan sehat pukul 15.38 WIB. Pengamatan database live sampai 17 Desember 2026 pukul 09.59 WIB belum menemukan baris `action_log` berstatus `skipped` akibat jendela ini. Pada 16 Desember pukul 09.54, tiga alarm `device_down` gagal dikirim karena gangguan koneksi Telegram (problem #550 sampai #552). Karena jendela hanya menghitung kiriman `sent`, kegagalan tersebut tidak menekan pengiriman berikutnya. Alarm `device_down` Kopegtel Web terkirim pukul 13.09.42 (#553), 13.58.53 (#554), dan 15.38.37 (#555). Jarak #553 ke #554 adalah 49,2 menit dan #554 ke #555 99,7 menit, sehingga tidak ada pasangan perangkat dan jenis yang sama dalam 15 menit setelah aktivasi.
 
 Efektivitas jendela diukur melalui replay data nyata. Dari 150 kiriman produksi berstatus `sent` pada aturan #2, 37 kiriman (24,7%) akan tertahan jika jendela 15 menit berlaku sepanjang periode; 113 tetap terkirim. Contoh paling jelas terjadi 15 Desember sebelum rc.2 aktif: #545 dan #547 (ONT Utama, `high_latency`) berjarak 6,0 menit, sedangkan #546 dan #549 (Mikrotik Utama, `high_latency`) berjarak 6,0 menit. Kedua alarm yang lebih baru (#547 dan #549) akan tertahan oleh jendela. Replay memakai aturan yang sama dengan kode: pasangan perangkat dan jenis, hanya status `sent`, dan patokan kiriman sukses terakhir. Rincian ada di `laporan/lampiran/replay-renotifikasi-20261216.csv`.
 
@@ -202,7 +203,7 @@ Status bagian ini belum terverifikasi. Angka 0 berarti tidak ada bukti yang dapa
 - Uji kanal dilaporkan terpisah dan tidak dihitung sebagai alarm produksi.
 - Angka `n/a` dan sel kosong pada CSV berarti bukti belum tersedia, bukan nol.
 - Pada snapshot, kolom "Berguna?" di CSV masih kosong karena penilaian Tim IT baru diterima 16 Desember 2026. Penilaian umum dicatat di bagian 4.4; rincian per problem belum tersedia.
-- Jendela re-notifikasi alarm (rc.2) baru aktif setelah server dinyalakan ulang pada 15 Desember 2026 pukul 15.37 WIB (sehat pukul 15.38 WIB), setelah cutoff. Sampai 17 Desember 2026 pukul 09.21 WIB belum ada alarm berulang pada perangkat dan jenis yang sama dalam 15 menit sehingga baris `skipped` belum muncul. Replay 150 kiriman produksi memperkirakan 37 kiriman (24,7%) akan tertahan, tetapi angka itu bukan pengamatan live. Efektivitas live belum teruji dan tidak termasuk angka laporan ini.
+- Jendela re-notifikasi alarm (rc.2) baru aktif setelah server dinyalakan ulang pada 15 Desember 2026 pukul 15.37 WIB (sehat pukul 15.38 WIB), setelah cutoff. Sampai 17 Desember 2026 pukul 09.59 WIB belum ada alarm berulang pada perangkat dan jenis yang sama dalam 15 menit sehingga baris `skipped` belum muncul. Replay 150 kiriman produksi memperkirakan 37 kiriman (24,7%) akan tertahan, tetapi angka itu bukan pengamatan live. Efektivitas live belum teruji dan tidak termasuk angka laporan ini.
 
 ### 6.2 Catatan selisih angka
 
@@ -213,6 +214,16 @@ Tiga selisih sumber dicatat agar tidak menimbulkan ambiguitas.
 3. Laporan otomatis menulis periode sampai 15 Desember pukul 23.59, tetapi data berhenti pada cutoff pukul 11.26. Laporan ini memakai cutoff tersebut.
 
 Angka snapshot 9 Desember 2026 pukul 09.55 (10.657 pemeriksaan, 248 problem, cakupan 48,4%, MTTD 0,0 detik, MTTR median 1,0 menit dengan rata-rata 58,4 menit) berlaku sebagai catatan historis. Angka itu tidak dipakai untuk menyimpulkan kondisi periode ini.
+
+### 6.3 Batasan bukti dan konfirmasi
+
+Beberapa klaim belum dapat ditutup dengan bukti yang tersedia sampai verifikasi 17 Desember 2026 pukul 09.59 WIB.
+
+- **Penilaian Tim IT masih umum.** Pernyataan 16 Desember 2026 belum dirinci per problem dan belum menyebut identitas reviewer. Paket `laporan/konfirmasi-tim-it-20261216.md` berstatus menunggu reviewer; human gate untuk paket tersebut berstatus `awaiting-review` dengan 0 dari 5 ronde terkumpul, sehingga Tabel 6 memakai label `umum: berguna` untuk alarm terkirim dan kriteria "Insiden nyata" tetap berstatus kandidat.
+- **Konfirmasi episode belum tersedia.** Episode 7 Desember 2026 (episode 67) dan 74 episode tiga perangkat masih berupa interpretasi dari pola waktu. Tanda akui `admin` pada lima problem menunjukkan respons manusia, tetapi belum membuktikan bahwa respons dipicu oleh alarm atau bahwa ketiga perangkat mati bersamaan.
+- **Efektivitas jendela re-notifikasi live belum teramati.** Sejak aktivasi rc.2 pada 15 Desember 2026 pukul 15.37 WIB sampai 17 Desember 2026 pukul 09.59 WIB belum ada baris `action_log` berstatus `skipped`. Replay 37 dari 150 kiriman (24,7%) merupakan penghitungan ulang data historis, dan pemantauan otomatis read-only berjalan setiap 30 menit sampai 23 Desember 2026 pukul 17.00 WIB.
+- **Pengamatan live berhenti pada cutoff verifikasi.** Database live diperiksa sampai 17 Desember 2026 pukul 09.59 WIB. Alarm, problem, atau baris `skipped` setelah waktu tersebut belum tercakup. Sebanyak 13 alarm terkirim dan 3 kegagalan pada 15-16 Desember 2026 merupakan data tambahan di luar angka snapshot.
+- **Cakupan dan generalisasi terbatas.** Pilot hanya mencakup tiga perangkat, 12 hari kerja berdata di jam kerja, dan cakupan 53,2% dari jam kerja, sehingga hasil belum dapat digeneralisasi ke luar periode dan perangkat yang teramati. Laporan dampak ini memuat berkas snapshot dan analisis di bagian 8; foto kegiatan dan data administratif belum tersedia sebagai berkas pendukung laporan ini.
 
 ## 7. Kesimpulan
 
