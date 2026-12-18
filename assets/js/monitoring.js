@@ -856,7 +856,9 @@
     document.getElementById("map-detail-title").textContent = node.name;
     document.getElementById("map-detail-type").textContent = `${TYPE_LABELS[node.type] || node.type}${node.location ? ` · ${node.location}` : ""}`;
     document.getElementById("map-detail-ip").textContent = node.ip;
-    document.getElementById("map-detail-status").textContent = statusMeta.label;
+    const detailStatus = document.getElementById("map-detail-status");
+    detailStatus.className = `status ${statusMeta.cls}`;
+    detailStatus.textContent = statusMeta.label;
     document.getElementById("map-detail-latency").textContent = node.latency_ms == null ? "-" : `${Number(node.latency_ms).toFixed(0)} ms`;
     document.getElementById("map-detail-group").textContent = node.group_name || "-";
     document.getElementById("map-detail-location").textContent = node.location || "-";

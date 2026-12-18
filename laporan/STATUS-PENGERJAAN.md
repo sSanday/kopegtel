@@ -114,3 +114,12 @@ Membaca ulang artikel bersama pembimbing, lalu menyerahkan DOCX dan PDF kepada e
 - **Belum terverifikasi:** penilaian Tim IT per problem dan identitas reviewer; konfirmasi episode 7 Desember dan 74 episode tiga perangkat; efektivitas live jendela re-notifikasi (0 `skipped`); foto dan data administratif lampiran.
 - **Langkah berikutnya:** isi `laporan/konfirmasi-tim-it-20261216.md`, lalu jalankan human gate `collect` dan `close`; pantau log `renotify-observation.jsonl` untuk baris `skipped` pertama; perbarui laporan hanya berdasarkan bukti baru dan verifikasi ulang sebelum commit.
 - **File kesinambungan:** `laporan/README.md` dan `laporan/STATUS-PENGERJAAN.md`.
+
+
+## Rollout UI Calm Obsidian Telemetry v2 (18 Desember 2026)
+
+- **Selesai:** redesign UI seluruh halaman operasional memakai token v2: shell + dasbor (`dashboard.html`), Pemantauan (`monitoring.html`, `assets/css/topology.css`), batch 1 (`events.html`, `services.html`), batch 2 (`alerts.html`, `inventory.html`), batch 3 (`administration.html`, `data-collection.html`, `users.html`, `profile.html`), batch 4 (`fiber.html`, `mikrotik.html`, `traffic.html`, `reports.html`), dan batch 5 (`index.html`, `ganti-password.html` via `assets/css/login.css`). `DESIGN.md` diperbarui sesuai implementasi v2.
+- **Bukti utama:** screenshot desktop 1440x1000 dan mobile 500x1000 terang/gelap untuk seluruh batch di `C:\Users\sandi\AppData\Local\Temp\opencode\ui-verify\` (mock server port 8791, bukan backend produksi); dialog detail port/link fiber melebar penuh setelah `viewBox` 640x190; tabel link 10 kolom muat tanpa terpotong; 0 atribut `style=` di HTML statis; `git diff --check` bersih; `dashboard.css?v=53` di 14 halaman, `login.css?v=15` di 2 halaman, `tokens.css?v=5` di 16 halaman.
+- **Belum terverifikasi:** perubahan UI belum di-commit/di-push; berkas noise `=` (salah redirect grep) dan lima berkas `laporan/` bukan bagian rollout tidak di-stage; verifikasi visual memakai data mock, bukan data produksi.
+- **Langkah berikutnya:** tinjau perubahan UI lalu commit hanya berkas rollout (tanpa lima berkas noise `laporan/` dan tanpa file `=`) bila diminta; status laporan dampak tetap seperti bagian sebelumnya (commit `7adc58d`, belum di-push).
+- **File kesinambungan:** `DESIGN.md`, `assets/css/tokens.css`, `assets/css/dashboard.css`, `assets/css/login.css`, dan `laporan/STATUS-PENGERJAAN.md`.

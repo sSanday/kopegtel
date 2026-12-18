@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dasbor · NMS Kopegtel</title>
   <meta name="description" content="Dasbor NMS Kopegtel, sistem manajemen jaringan Koperasi Pegawai Telkom." />
-  <meta name="theme-color" content="#f7f5f5" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0c0609" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f6f2ed" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0507" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/img/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=4" />
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=46" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=5" />
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=53" />
 </head>
-<body>
+<body class="page-dashboard">
   <a class="skip-link" href="#konten">Lewati ke konten utama</a>
 
   <div class="shell">
@@ -32,37 +32,62 @@
         </div>
       </header>
 
-      <section class="stats" aria-label="Statistik jaringan">
-        <article class="stat">
-          <p class="stat__label">Perangkat</p>
-          <p class="stat__value" id="stat-devices-total">-</p>
-          <p class="stat__meta" id="stat-devices-meta">Memuat ringkasan…</p>
-        </article>
-        <article class="stat">
-          <p class="stat__label">Masalah Aktif</p>
-          <p class="stat__value" id="stat-problems-total">-</p>
-          <p class="stat__meta" id="stat-problems-meta">Memuat masalah…</p>
-        </article>
-        <article class="stat">
-          <p class="stat__label">Ketersediaan 24 jam</p>
-          <p class="stat__value" id="stat-availability">-</p>
-          <p class="stat__meta" id="stat-availability-meta">Rata-rata semua perangkat</p>
-        </article>
-        <article class="stat">
-          <p class="stat__label">Pemeliharaan</p>
-          <p class="stat__value" id="stat-maintenance">-</p>
-          <p class="stat__meta">Dalam jendela pemeliharaan</p>
-        </article>
-        <a class="stat stat--fiber" id="stat-fiber" href="fiber.html" hidden>
-          <p class="stat__label">Fiber</p>
-          <p class="stat__value" id="stat-fiber-value">-</p>
-          <p class="stat__meta" id="stat-fiber-meta">Link waspada/kritis</p>
-        </a>
-        <a class="stat stat--mikrotik" id="stat-mikrotik" href="mikrotik.html#armada" hidden>
-          <p class="stat__label">MikroTik</p>
-          <p class="stat__value" id="stat-mikrotik-value">-</p>
-          <p class="stat__meta" id="stat-mikrotik-meta">Penghala · firmware · temuan keamanan</p>
-        </a>
+      <section class="overview" aria-label="Statistik jaringan">
+        <div class="overview__primary">
+          <p class="overview__label">Perangkat terpantau</p>
+          <p class="overview__count">
+            <span class="overview__number" id="stat-devices-total">-</span>
+            <span class="overview__unit">perangkat</span>
+          </p>
+          <p class="overview__meta" id="stat-devices-meta">Memuat ringkasan…</p>
+          <div class="status-rail" id="status-rail" aria-hidden="true">
+            <span class="status-rail__seg status-rail__seg--ok" data-rail-seg="online"></span>
+            <span class="status-rail__seg status-rail__seg--warn" data-rail-seg="degraded"></span>
+            <span class="status-rail__seg status-rail__seg--down" data-rail-seg="offline"></span>
+            <span class="status-rail__seg status-rail__seg--idle" data-rail-seg="unknown"></span>
+            <span class="status-rail__seg status-rail__seg--maint" data-rail-seg="maintenance"></span>
+          </div>
+          <ul class="status-rail__legend" aria-label="Rincian status perangkat">
+            <li><span class="status-rail__dot status-rail__dot--ok" aria-hidden="true"></span>Tersambung <strong data-rail-count="online">-</strong></li>
+            <li><span class="status-rail__dot status-rail__dot--warn" aria-hidden="true"></span>Degradasi <strong data-rail-count="degraded">-</strong></li>
+            <li><span class="status-rail__dot status-rail__dot--down" aria-hidden="true"></span>Terputus <strong data-rail-count="offline">-</strong></li>
+            <li><span class="status-rail__dot status-rail__dot--idle" aria-hidden="true"></span>Tidak diketahui <strong data-rail-count="unknown">-</strong></li>
+            <li><span class="status-rail__dot status-rail__dot--maint" aria-hidden="true"></span>Pemeliharaan <strong data-rail-count="maintenance">-</strong></li>
+          </ul>
+        </div>
+
+        <div class="overview__side">
+          <div class="overview__core">
+            <article class="overview__metric">
+              <p class="overview__metric-label">Masalah aktif</p>
+              <p class="overview__metric-value" id="stat-problems-total">-</p>
+              <p class="overview__metric-meta" id="stat-problems-meta">Memuat masalah…</p>
+            </article>
+            <article class="overview__metric">
+              <p class="overview__metric-label">Ketersediaan 24 jam</p>
+              <p class="overview__metric-value" id="stat-availability">-</p>
+              <p class="overview__metric-meta" id="stat-availability-meta">Rata-rata semua perangkat</p>
+            </article>
+            <article class="overview__metric">
+              <p class="overview__metric-label">Pemeliharaan</p>
+              <p class="overview__metric-value" id="stat-maintenance">-</p>
+              <p class="overview__metric-meta">Dalam jendela pemeliharaan</p>
+            </article>
+          </div>
+
+          <div class="overview__modules">
+            <a class="overview__metric overview__metric--link" id="stat-fiber" href="fiber.html" hidden>
+              <p class="overview__metric-label">Fiber</p>
+              <p class="overview__metric-value" id="stat-fiber-value">-</p>
+              <p class="overview__metric-meta" id="stat-fiber-meta">Link waspada/kritis</p>
+            </a>
+            <a class="overview__metric overview__metric--link" id="stat-mikrotik" href="mikrotik.html#armada" hidden>
+              <p class="overview__metric-label">MikroTik</p>
+              <p class="overview__metric-value" id="stat-mikrotik-value">-</p>
+              <p class="overview__metric-meta" id="stat-mikrotik-meta">Penghala · firmware · temuan keamanan</p>
+            </a>
+          </div>
+        </div>
       </section>
 
       <section class="panel" id="poller-panel" aria-labelledby="poller-title" hidden>
@@ -110,7 +135,7 @@
       </div>
 
       <div class="grid" id="dashboard-grid">
-        <section class="panel" aria-labelledby="perangkat-title">
+        <section class="panel panel--devices" aria-labelledby="perangkat-title">
           <div class="panel__head">
             <h2 class="panel__title" id="perangkat-title">Status perangkat</h2>
             <a class="panel__hint panel__link" href="monitoring.html#hosts">Lihat semua</a>
@@ -130,7 +155,7 @@
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="aktivitas-title">
+        <section class="panel panel--activity" aria-labelledby="aktivitas-title">
           <div class="panel__head">
             <h2 class="panel__title" id="aktivitas-title">Aktivitas terbaru</h2>
             <span class="panel__hint">Tercatat otomatis</span>
@@ -150,6 +175,6 @@
   <script src="assets/js/shell.js?v=3" defer></script>
   <script src="assets/js/ui.js?v=5" defer></script>
   <script src="assets/js/device-form.js?v=5" defer></script>
-  <script src="assets/js/dashboard.js?v=10" defer></script>
+  <script src="assets/js/dashboard.js?v=11" defer></script>
 </body>
 </html>

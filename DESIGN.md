@@ -1,100 +1,91 @@
-# DESIGN.md · NMS Kopegtel
+# DESIGN.md — NMS Kopegtel
 
-Sistem desain "Calm Obsidian Telemetry" untuk ruang kendali jaringan (NOC) dan teknisi lapangan.
-Taruh file ini di root repo `kopegtel/`.
+Sistem desain **Calm Obsidian Telemetry v2** untuk ruang kendali jaringan (NOC) dan teknisi lapangan.
+Arah: terang seperti kertas krem, gelap seperti obsidian maroon. Tenang, padat data, tanpa dekorasi yang mengalahkan telemetri.
 
-Dial: **ENERGY 2 / RHYTHM 2 / MOTION 1**. Tenang dan presisi, gerak hanya untuk umpan balik hover, focus, dan tekan.
+Dial: **ENERGY 2 / RHYTHM 2 / MOTION 1**. Gerak hanya untuk umpan balik hover, focus, tekan, dan transisi panel/dialog.
 
 ## 1. Prinsip
 
-- **Tenang dan presisi.** Permukaan gelap berlapis, border hairline 1px, sudut membulat lembut. Tanpa glow neon dan tanpa gradasi warna-warni per kartu.
-- **Data dulu.** Angka metrik, status link, dan alarm adalah fokus. Dekorasi tidak boleh mengalahkan keterbacaan tabel dan grafik.
-- **Satu identitas.** Selaras dengan `index.html`: latar deep obsidian maroon `#0c0609`, aksen emas `#d9b36c` dan rose `#ff4d6d`; logo resmi `assets/img/kopegtel-malang.png` (sidebar 42 px, login 72 px, favicon 64 px).
-- **Motif identitas.** Satu-satunya elemen dekoratif di halaman masuk adalah jalinan topologi jaringan (`.mesh`): simpul dan tautan, bukan pola abstrak. Tidak ada grid, orb, atau glow di luar motif ini.
-- **Vanilla saja.** HTML5, CSS3, ES6+. Tanpa framework eksternal.
+- **Tenang dan presisi.** Bidang datar berlapis (`--bg` → `--panel` → `--panel-2`), border hairline 1px, sudut lembut. Tanpa blob gradien, glassmorphism, glow neon, atau bayangan berat.
+- **Data dulu.** Angka metrik, status perangkat, dan alarm adalah fokus. Kartu KPI seragam dan kartu dekoratif dihindari; metrik disusun sebagai ledger berharga.
+- **Satu identitas.** Maroon Kopegtel sebagai aksi/identitas, emas/tembaga sebagai aksen sekunder; logo resmi `assets/img/kopegtel-malang.png` (sidebar ±42 px, login 72 px, mobile 38 px).
+- **Motif identitas.** Jalinan topologi jaringan (`.mesh`) hanya di panel masuk; topologi interaktif di halaman Pemantauan memakai SVG nyata, bukan hiasan.
+- **Vanilla saja.** HTML5, CSS3, ES6+. Tanpa framework, CDN, atau font eksternal.
 
-## 2. Sumber token
+## 2. Token dan tema
 
-`assets/css/tokens.css` adalah satu-satunya sumber token (sudah memakai `@layer` dan `light-dark()`).
-Jangan membuat token ganda di `dashboard.css`. Sesuaikan nilai di `tokens.css` dengan tabel di bawah,
-dan pertahankan dukungan tema terang yang sudah ada.
+`assets/css/tokens.css` satu-satunya sumber nilai (dimuat sebagai `tokens.css?v=5` di semua halaman). Tema mengikuti `prefers-color-scheme`; override lewat `<html data-theme="light|dark">` (dipakai pratinjau/mock). Jangan menyalin nilai token ke CSS komponen.
 
-### Permukaan
+| Peran | Terang | Gelap |
+|---|---|---|
+| Kanvas `--bg` | `#f6f2ed` | `#0b0507` |
+| Panel `--panel` | `#fffdfa` | `#170b11` |
+| Sub-panel `--panel-2` | `#f1eae2` | `#211018` |
+| Teks `--ink` | `#211a1a` | `#f7f1ec` |
+| Teks redup `--muted` | `#6a5d57` | `#b09f96` |
+| Aksen/aksi `--accent` | `#7a1226` | `#d9b36c` |
+| Aksen sekunder `--accent-2` | `#8a6128` | `#ff4d6d` |
+| Tombol terisi `--accent-fill-a` | `#7a1226` (hover `#8e1b33`) | `#7a1226` |
+| Berhasil `--ok` | `#0f766e` | `#10b981` |
+| Waspada `--warn` | `#925c00` | `#f59e0b` |
+| Kritis `--danger` | `#c0264a` | `#f43f5e` |
+| Pemeliharaan `--maintenance` | `#6d28d9` | `#8b5cf6` |
+| Idle `--idle` | `#55657c` | `#94a3b8` |
 
-| Token (konsep) | Nilai gelap |
-|---|---|
-| Kanvas halaman | `#0c0609` |
-| Panel, kartu KPI, topbar | `rgba(28, 10, 16, 0.78)` |
-| Sub-panel, hover baris, dropdown, modal | `rgba(40, 14, 22, 0.88)` |
-| Input | `rgba(18, 8, 13, 0.85)` |
-| Backdrop dialog/drawer | `rgba(5, 2, 4, 0.76)` + `backdrop-filter: blur(10px)` |
-
-### Garis dan cahaya
-
-- Border standar: `rgba(255,255,255,0.07)`
-- Border kuat (input aktif, tombol ghost, modal): `rgba(255,255,255,0.14)`
-- Highlight tepi atas kartu: `inset 0 1px 0 rgba(255,255,255,0.06)`
-
-### Teks
-
-- Utama `#f7f1ec`, sekunder `#ab9a91`, redup `#8d7c74`
-
-### Aksen dan status
-
-- Primer (tombol utama, tab aktif, kurva utama): emas `#d9b36c` (tema gelap) / maroon `#8b1a2e` (tema terang)
-- Sekunder (TX/pembanding, tautan): rose `#ff4d6d` (tema gelap) / khaki `#736953` (tema terang)
-- Tombol terisi: maroon `#8b1a2e → #710014`, teks putih
-- Tema terang: kanvas `#f7f5f5`, aksen maroon `#8b1a2e`, sekunder khaki `#736953`
-- Warna status tidak berubah (online `#10b981`, waspada `#f59e0b`, kritis `#f43f5e`, pemeliharaan `#8b5cf6`, idle `#94a3b8`).
-- Badge status = pill netral: teks `--ink-soft`, latar 7% warna status, ring 18%, titik 6px warna status. Warna status tidak dipakai sebagai warna teks.
-  - Online / Normal `#10b981`
-  - Degradasi / Waspada `#f59e0b`
-  - Offline / Kritis / LOS `#f43f5e`
-  - Pemeliharaan `#8b5cf6`
-  - Idle / Unknown / No DDM `#94a3b8`
+- Tombol terisi memakai `--accent-fill-a` (maroon) dan teks `--on-accent` di kedua tema; `--accent` gelap (emas) hanya untuk teks, ikon, garis, dan fokus.
+- Permukaan transparan `--surface-1..5`, garis `--line`/`--line-strong`, dan `--field-line` (kontras ≥ 3:1) untuk kontrol formulir.
+- Radius: `--radius-xl` 18px (card login) · `--radius-lg` 14px (panel/dialog) · `--radius-md` 10px · `--radius-sm` 8px (input/tombol) · `--radius-pill` 999px.
+- Gerak: `--dur` 0.18s, `--ease` `cubic-bezier(0.16, 1, 0.3, 1)`.
 
 ## 3. Tipografi
 
-- Judul merek dan judul kartu autentikasi: `'Bahnschrift', 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif` lewat token `--font-display`.
-- Antarmuka: `'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif` lewat token `--font`.
-- Telemetri: `'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, SFMono-Regular, monospace` lewat token `--mono`.
-- Wajib `font-variant-numeric: tabular-nums` pada: nilai KPI, angka metrik, jam `#clock`, IP, port, redaman dB/dBm, latency ms, OID SNMP.
-- Judul halaman operasional `.topbar__title` dan `.panel__title` tetap memakai `--font` agar konsisten dengan teks tabel yang padat.
-- Judul halaman `.topbar__title`: 1.45rem / 700 / letter-spacing -0.02em
-- Judul panel `.panel__title`: 1.05rem / 600 / letter-spacing -0.01em
-- Topbar langsung memakai `.topbar__title`; tidak ada kicker/eyebrow di atas h1.
-- Paragraf bantuan `.admin-hint > p`: maksimal `64ch`, agar baris tidak melebar di panel lebar.
+- Judul & display: `--font-display` (Bahnschrift → Segoe UI Semibold → system-ui). Judul topbar `.topbar__title` 1.6rem/700, judul panel `.panel__title` 1rem/600, judul card login 1.5rem/700.
+- Antarmuka: `--font` (Segoe UI → system-ui).
+- Telemetri: `--mono` (Cascadia Mono/Consolas) untuk IP, port, angka, jam, redaman dB/dBm, OID.
+- `font-variant-numeric: tabular-nums` untuk angka KPI, jam, dan metrik.
+- Tanpa kicker/eyebrow di atas judul. Tanpa label kapital bertracking lebar (uppercase + letter-spacing) kecuali nama merek/logo.
+- Paragraf bantuan maksimal ~62–64ch. Tidak ada font web yang dimuat (deployment internal/offline).
 
-Catatan: tidak ada font web yang dimuat. Ini keputusan sadar untuk deployment internal: font sistem bekerja offline, tidak menambah request, dan tidak bergantung pada CDN. Bahnschrift (warisan DIN) memberi karakter signage infrastruktur pada judul; Segoe UI menjaga teks kecil tetap terbaca; Consolas/Cascadia membedakan `0/O` dan `1/l` pada alamat IP dan port.
+## 4. Layout dan halaman
 
-## 4. Layout dan spasi
-
-- Shell: sidebar 252px di desktop (>= 1024px), konten fleksibel `max-width: 1440px`, padding `24px 28px`.
-- Radius: panel/stat/dialog 16px · panel bersarang/metric-card/hint-bar/note-info 12px · input/select/textarea/tombol 10px · status/chip/tab 999px.
-- Transisi: `0.18s cubic-bezier(0.16, 1, 0.3, 1)`. Hormati `prefers-reduced-motion`.
+- **Shell operasional** (`dashboard.html`, `monitoring.html`, dan seluruh halaman modul): grid `.shell` `252px + 1fr` pada ≥1024px; di bawahnya sidebar menjadi off-canvas dengan tombol hamburger. Sidebar sticky dengan logo, grup navigasi, penanda jumlah masalah, kartu pengguna, dan tombol Keluar.
+- Konten utama `.main` `max-width: 1440px`, padding `24px 30px 40px`, topbar sticky dengan judul, subjudul, `#refresh`, dan `#clock`.
+- Setiap halaman memakai kelas body `page-<nama>` (mis. `page-alerts`, `page-fiber`, `page-traffic`, `page-login`); seluruh gaya halaman ditulis sebagai blok terpisah di `assets/css/dashboard.css` (dimuat `?v=53`) di area v2 sebelum `@media (prefers-reduced-motion: reduce)`.
+- **Dasbor**: komposisi `.overview` asimetris — rel status perangkat + legenda, ledger metrik, modul Fiber/MikroTik — diikuti strip status poller dan grid perangkat/aktivitas. Efek kursor `.pointer-aura`/`.pointer-ring` dinonaktifkan.
+- **Pemantauan**: tab hash (`#hosts`, `#map`, `#services`, `#events`), ledger keparahan (`.sev-ledger`), dan kanvas topologi dalam `.map-scroll` yang menggulir horizontal (SVG min. 818px) agar node tidak mengecil di layar sempit.
+- **Fiber/MikroTik**: tab garis bawah; tabel dan grafik memakai pola v2; dialog detail lebar `sheet-dialog--wide`.
+- **Lalu lintas**: toolbar `.flow-toolbar` berisi tab garis bawah `.flow-tabs` dan filter eksporter/rentang; panel grafik `.flow-grid`, bar `.flow-bars`, dan `.flow-note`.
+- **Laporan**: tab garis bawah; filter panel rata kanan; tabel `.mon-table` dengan `.cell-link`/`.log-detail`.
+- **Halaman autentikasi** (`index.html`, `ganti-password.html`): `assets/css/login.css?v=15`. Login dua kolom: panel merek bergradien lembut `--panel-deep-*` dengan daftar fitur bergaris tipis, dan panel kanan berkanvas `--bg` dengan kartu `--panel` (max-width 404px). `ganti-password.html` memakai kanvas penuh dengan kartu terpusat. Di ≤1020px panel merek menjadi header tipis (logo + wordmark).
 
 ## 5. Komponen
 
-1. **Topbar `.topbar`**: sticky, `z-index: 20`, `backdrop-filter: blur(14px)`. Semua halaman operasional memuat `#refresh` dan `#clock`. Di < 1024px ada tombol hamburger.
-2. **Tab halaman `.page-tabs`**: pill horizontal di bawah topbar untuk halaman multi-view, `role="tablist"`, `aria-selected`, sinkron dengan `location.hash`.
-3. **Tabel `.mon-table`** dalam `.table-wrap` (`overflow-x: auto`): tanpa garis vertikal, pemisah horizontal hairline, padding sel `12px 16px`, header 0.75rem kapital redup, hover halus. Label penjelas panjang memakai `th--sentence` (sentence case, tracking normal) agar tidak terbaca sebagai satu blok kapital. Sel bertumpuk memakai `.cell-stack` (baris 1 tebal, baris 2 redup).
-4. **Modal / drawer `<dialog>`**: semua form tambah/edit dan panel detail. Tutup lewat tombol `×`, `Esc`, dan klik backdrop. Di <= 640px menjadi bottom sheet atau layar penuh.
-5. **Grafik SVG `.chart`**: `stroke-width: 2`, `stroke-linecap: round`, area gradasi transparan, grid putus-putus `rgba(255,255,255,0.06)`.
-6. **Target sentuh**: `button`, `input`, `select` minimal 44px tinggi di layar sentuh.
-7. **Aksesibilitas**: pertahankan `.skip-link`, `aria-live`, `aria-expanded`, dan ring `:focus-visible` yang jelas.
-8. **Logo resmi**: gunakan `assets/img/kopegtel-malang.png` (PNG transparan) di sidebar 42 px, login 72 px, dan favicon 64 px (`favicon.png`, `apple-touch-icon.png`).
+1. **Topbar & header halaman.** `.topbar` sticky dengan hairline bawah, tanpa blur berat; aksi kanan (`Muat ulang`, jam) memakai tombol/chip yang sama dengan modul.
+2. **Tab garis bawah.** `.page-tabs` (juga `.mt-tabs`, `.flow-tabs`) berupa deretan tombol teks dengan indikator 2px `--accent` di bawah tab aktif; `role="tab"`, `aria-selected`, sinkron dengan hash/`data-tab`. Tidak memakai pill.
+3. **Ledger statistik.** `.stats` berupa grid sel berharga (4 sel; `.sev-ledger` 5 sel; `.fleet-ledger`/`.map-ledger` 4 sel) dengan pemisah hairline, label kecil redup, nilai display besar, dan titik warna status — bukan kartu KPI terpisah. Di ≤1100px menyusun 2 kolom, ≤640px padat.
+4. **Panel.** `.panel` berlatar `--panel`, hairline `--line`, radius 14px; `.panel__head` menyatukan judul, subjudul, dan aksi/filter; `.panel__head--stack` untuk header yang perlu wrap. `.panel__head .filters` rata kanan dengan `flex: 1 1 <basis>px; justify-content: flex-end`.
+5. **Tabel.** `.mon-table` di dalam `.table-wrap` (`overflow-x: auto`). Header sentence-case redup (`.th--sentence`), padding sel v2 `0.72rem` dengan tepi pertama/terakhir `1.25rem`, angka rata kanan (`.num`), tautan sel `.cell-link` + `.cell-sub`, baris kosong `.empty-row`, aksi `.row-actions` rapat. Kolom teks panjang boleh wrap; kolom kode/angka `nowrap`. Tabel link fiber memakai `min-width: 880px` + wrap kolom nama agar 10 kolom muat di desktop 1440px.
+6. **Dialog `<dialog class="sheet-dialog">`.** Form tambah/edit; `.sheet-dialog--wide` (min(1040px, 100vw−2rem)) untuk detail port/link dengan grafik dan rincian langkah. Tutup lewat tombol, `Esc`, dan klik backdrop; di layar sempit menjadi bottom sheet.
+7. **Grafik SVG.** `.chart` memakai `viewBox` asli (Fiber `0 0 640 190`, MikroTik `0 0 600 170`) dan `width: 100%; height: auto; aspect-ratio` sehingga melebar penuh di dialog. Garis utama `--accent`, garis pembanding `--accent-2`, area fill ±12%, grid putus-putus.
+8. **Formulir.** `.admin-form`/`.admin-field` untuk form admin; target sentuh ≥44px di layar sentuh. Fokus input memakai border `--accent` + ring 2px; `aria-invalid="true"` memakai `--danger`. Catatan `.form-note`, `.hint-bar`, `.note-info`, dan `.flow-note` memakai border kiri aksen tipis.
+9. **Badge status.** `.status` = pill netral: teks `--ink-soft`, latar 8% warna status, ring 20%, titik 6px warna status. Varian `.sev` untuk keparahan memakai teks berwarna + titik. Tidak memakai glow.
+10. **Tombol.** `.btn` (primary maroon), `.btn--ghost` (hairline), `.btn--sm`; `:focus-visible` selalu terlihat; disabled menurunkan saturasi.
+11. **Login.** Kartu `.card`, input 50px, tombol penuh 50px, toggle sandi 38px (44px di layar sentuh), badge build sentence-case dengan titik status; daftar fitur bergaris tipis (tanpa kartu berbingkai).
+12. **Aksesibilitas.** Pertahankan `.skip-link`, `aria-live`, `aria-expanded`, `aria-selected`, dan ring fokus; `prefers-reduced-motion` mematikan animasi/transisi.
 
 ## 6. Bahasa dan judul
 
-- Semua teks UI berbahasa Indonesia, kalimat aktif dan ringkas, terbaca dalam 3 detik.
-- `<title>` dan subjudul memakai pemisah `·`: `Kejadian · NMS Kopegtel`. Jangan pakai `—` di judul.
-- Istilah baku: Inventaris, Ringkasan, Daftar Host, Pengumpulan Data, Grup Host, Pemeliharaan, Pemindaian, Notifikasi, Aturan Aksi, Template Pesan, Kanal Notifikasi, Administrasi.
-- Empty state menyebut kondisi saat ini dan satu langkah berikutnya.
+- Semua teks UI berbahasa Indonesia, kalimat aktif dan ringkas.
+- `<title>` memakai pemisah `·`: `Kejadian · NMS Kopegtel`.
+- Istilah baku: Dasbor, Pemantauan, Layanan, Fiber, MikroTik, Lalu lintas, Kejadian, Inventaris, Pengumpulan Data, Notifikasi, Aturan aksi, Template pesan, Kanal notifikasi, Eskalasi, Pengguna, Administrasi, Profil.
+- Empty state menyebut kondisi dan satu langkah berikutnya.
 
 ## 7. Larangan
 
-- Jangan ubah `id`, `name`, `data-view`, `data-tab`, `data-range`, `value`, atau struktur `<tbody>`/`<select>` yang dipakai file JS di `assets/js/`.
-- Jangan hapus fitur atau ubah logika bisnis.
+- Jangan ubah `id`, `name`, `data-view`, `data-tab`, `data-range`, `value`, atau struktur `<tbody>`/`<select>` yang dipakai JS di `assets/js/`.
+- Jangan hapus fitur atau ubah logika bisnis; jangan menulis ulang `dashboard.css` sekaligus.
 - Jangan tambah framework, CDN, atau font eksternal.
-- Jangan pakai atribut `style="..."`; pindahkan ke class CSS.
-- Jangan pakai palet lama (mint/cobalt); identitas sekarang maroon, emas, krem, rose (lihat `assets/css/tokens.css`).
+- Jangan pakai atribut `style="..."` di HTML statis; pindahkan ke class CSS.
+- Jangan pakai palet lama (mint/cobalt), preview hijau/lime, kartu KPI identik, label kapital bertracking lebar, blob gradien, glassmorphism, atau glow neon.
+- Jangan menambah query version bump tanpa perubahan berkas; setiap blok baru di `dashboard.css` diikuti bump `?v=` di semua halaman pemakainya.

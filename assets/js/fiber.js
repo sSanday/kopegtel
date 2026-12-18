@@ -77,6 +77,7 @@
   function renderLineChart(svgEl, lines, opts) {
     const W = 640, H = 190, PAD = 18;
     const titleText = (svgEl.querySelector("title") || {}).textContent || "Grafik";
+    svgEl.setAttribute("viewBox", "0 0 640 190");
     svgEl.innerHTML = "";
     const allValues = lines.flatMap((line) => line.values).filter((v) => v != null);
     const n = lines.reduce((acc, line) => Math.max(acc, line.values.length), 0);

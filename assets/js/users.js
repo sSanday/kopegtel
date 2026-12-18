@@ -88,7 +88,7 @@
           ? `<span class="mono">${escapeHtml(user.email || "-")}</span>${user.telegram_chat_id ? `<br><span class="mono">tg: ${escapeHtml(user.telegram_chat_id)}</span>` : ""}${mfaBadge}`
           : "-";
         const actions = isAdmin()
-          ? `<button class="ack-toggle" type="button" data-action="edit-contacts" data-id="${user.id}">Kontak</button>${user.mfa_enabled ? ` <button class="ack-toggle" type="button" data-action="reset-mfa" data-id="${user.id}">Atur ulang MFA</button>` : ""} <button class="ack-toggle" type="button" data-action="reset-password" data-id="${user.id}">Atur ulang kata sandi</button>${isSelf ? "" : ` <button class="ack-toggle" type="button" data-action="delete" data-id="${user.id}">Hapus</button>`}`
+          ? `<span class="row-actions"><button class="ack-toggle" type="button" data-action="edit-contacts" data-id="${user.id}">Kontak</button>${user.mfa_enabled ? `<button class="ack-toggle" type="button" data-action="reset-mfa" data-id="${user.id}">Atur ulang MFA</button>` : ""}<button class="ack-toggle" type="button" data-action="reset-password" data-id="${user.id}">Atur ulang kata sandi</button>${isSelf ? "" : `<button class="ack-toggle" type="button" data-action="delete" data-id="${user.id}">Hapus</button>`}</span>`
           : "-";
         return (
           `<tr>` +

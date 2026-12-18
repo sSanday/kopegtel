@@ -4,6 +4,8 @@
    Tema mengikuti preferensi OS; override manual lewat
    <html data-theme="light"> atau data-theme="dark".
    Identitas visual: Kopegtel Malang (maroon, emas, krem, rose).
+   Arah: Calm Obsidian Telemetry v2 — terang seperti kertas krem,
+   gelap seperti obsidian maroon.
    ========================================================= */
 
 @layer tokens, base, components, utilities;
@@ -12,48 +14,50 @@
   :root {
     color-scheme: light dark;
 
-    /* Kanvas & permukaan (DESIGN.md: panel rgba, bukan warna padat) */
-    --bg: light-dark(#f7f5f5, #0c0609);
-    --panel: light-dark(#ffffff, rgba(28, 10, 16, 0.78));
-    --panel-2: light-dark(#faf8f7, rgba(40, 14, 22, 0.88));
-    --panel-deep-start: light-dark(#ffffff, #170a10);
-    --panel-deep-mid: light-dark(#f7f2ef, #10060a);
-    --panel-deep-end: light-dark(#f0e9e5, #0b0407);
-    --login-panel: light-dark(#fbf9f8, #0f060a);
+    /* Kanvas & permukaan */
+    --bg: light-dark(#f6f2ed, #0b0507);
+    --panel: light-dark(#fffdfa, #170b11);
+    --panel-2: light-dark(#f1eae2, #211018);
+    --panel-deep-start: light-dark(#fbf8f3, #150a10);
+    --panel-deep-mid: light-dark(#f5f0e9, #10060a);
+    --panel-deep-end: light-dark(#efe8df, #0c0508);
+    --login-panel: light-dark(#fffdfa, #12080d);
 
     /* Teks */
-    --ink: light-dark(#1f1f1f, #f7f1ec);
-    --ink-soft: light-dark(#3f3a36, #d9cbc2);
-    --muted: light-dark(#6b625b, #ab9a91);
-    --ink-faint: light-dark(#75695f, #8d7c74);
+    --ink: light-dark(#211a1a, #f7f1ec);
+    --ink-soft: light-dark(#463c39, #d9ccc4);
+    --muted: light-dark(#6a5d57, #b09f96);
+    --ink-faint: light-dark(#75675f, #94847b);
 
     /* Garis & permukaan transparan */
-    --line: light-dark(rgba(31, 31, 31, 0.10), rgba(255, 241, 236, 0.08));
-    --line-strong: light-dark(rgba(31, 31, 31, 0.18), rgba(255, 241, 236, 0.15));
-    --line-emphasis: light-dark(rgba(31, 31, 31, 0.28), rgba(255, 241, 236, 0.24));
+    --line: light-dark(rgba(46, 27, 24, 0.10), rgba(255, 241, 236, 0.08));
+    --line-strong: light-dark(rgba(46, 27, 24, 0.18), rgba(255, 241, 236, 0.15));
+    --line-emphasis: light-dark(rgba(46, 27, 24, 0.28), rgba(255, 241, 236, 0.26));
     /* Batas kontrol formulir harus terbaca 3:1 di kedua tema. */
     --field-line: light-dark(#8a7d74, #75675f);
-    --surface-1: light-dark(rgba(31, 31, 31, 0.025), rgba(255, 241, 236, 0.02));
-    --surface-2: light-dark(rgba(31, 31, 31, 0.04), rgba(255, 241, 236, 0.03));
-    --surface-3: light-dark(rgba(31, 31, 31, 0.06), rgba(255, 241, 236, 0.05));
-    --surface-4: light-dark(rgba(31, 31, 31, 0.08), rgba(255, 241, 236, 0.08));
-    --surface-5: light-dark(rgba(31, 31, 31, 0.12), rgba(255, 241, 236, 0.12));
-    --track: light-dark(rgba(31, 31, 31, 0.08), rgba(255, 241, 236, 0.08));
-    --scrollbar: light-dark(rgba(31, 31, 31, 0.18), rgba(255, 241, 236, 0.14));
-    --highlight: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.06));
-    --highlight-strong: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.34));
-    --muted-divider: light-dark(rgba(31, 31, 31, 0.22), rgba(255, 241, 236, 0.22));
+    --surface-1: light-dark(rgba(46, 27, 24, 0.025), rgba(255, 241, 236, 0.025));
+    --surface-2: light-dark(rgba(46, 27, 24, 0.045), rgba(255, 241, 236, 0.04));
+    --surface-3: light-dark(rgba(46, 27, 24, 0.07), rgba(255, 241, 236, 0.06));
+    --surface-4: light-dark(rgba(46, 27, 24, 0.09), rgba(255, 241, 236, 0.09));
+    --surface-5: light-dark(rgba(46, 27, 24, 0.13), rgba(255, 241, 236, 0.13));
+    --track: light-dark(rgba(46, 27, 24, 0.08), rgba(255, 241, 236, 0.08));
+    --scrollbar: light-dark(rgba(46, 27, 24, 0.20), rgba(255, 241, 236, 0.16));
+    --highlight: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.055));
+    --highlight-strong: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.30));
+    --muted-divider: light-dark(rgba(46, 27, 24, 0.22), rgba(255, 241, 236, 0.22));
 
-    /* Aksen: --accent emas/maroon untuk teks/ikon, --accent-fill-* untuk bidang terisi. */
-    --accent: light-dark(#8b1a2e, #d9b36c);
-    --accent-2: light-dark(#736953, #ff4d6d);
-    --accent-fill-a: #8b1a2e;
-    --accent-fill-b: #710014;
+    /* Aksen: --accent maroon (terang) / emas (gelap) untuk teks & ikon;
+       --accent-2 tembaga (terang) / rose (gelap);
+       --accent-fill-* untuk bidang terisi. */
+    --accent: light-dark(#7a1226, #d9b36c);
+    --accent-2: light-dark(#8a6128, #ff4d6d);
+    --accent-fill-a: #7a1226;
+    --accent-fill-b: #5e0b1b;
     --accent-fill-c: #8a6d3b;
-    --accent-fill-a-hover: #a02138;
-    --accent-fill-b-hover: #8b1a2e;
+    --accent-fill-a-hover: #8e1b33;
+    --accent-fill-b-hover: #7a1226;
     --on-accent: #ffffff;
-    --on-accent-soft: rgba(255, 255, 255, 0.28);
+    --on-accent-soft: rgba(255, 255, 255, 0.26);
 
     /* Status (DESIGN.md: online #10b981, waspada #f59e0b, kritis #f43f5e) */
     --danger: light-dark(#c0264a, #f43f5e);
@@ -72,28 +76,29 @@
     --sev-info: light-dark(#1d4ed8, #8fb3ff);
 
     /* Komponen khusus */
-    --map-node: light-dark(#ffffff, #14080d);
-    --map-node-hover: light-dark(#f5f0ec, #1c0c12);
-    --map-grid-dot: light-dark(rgba(31, 31, 31, 0.12), rgba(255, 241, 236, 0.08));
-    --field-bg: light-dark(rgba(255, 255, 255, 0.90), rgba(18, 8, 13, 0.85));
-    --field-bg-focus: light-dark(#ffffff, rgba(18, 8, 13, 0.95));
-    --field-autofill: light-dark(#f3eeea, #150a0f);
-    --backdrop: light-dark(rgba(31, 15, 20, 0.45), rgba(5, 2, 4, 0.76));
-    --toast-bg: light-dark(rgba(255, 255, 255, 0.98), rgba(22, 9, 14, 0.96));
-    --code-bg: light-dark(rgba(31, 31, 31, 0.06), rgba(0, 0, 0, 0.28));
-    --card-bg-from: light-dark(rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.07));
-    --card-bg-to: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.02));
+    --map-node: light-dark(#fffdfa, #14080d);
+    --map-node-hover: light-dark(#f5f0e9, #1d0d14);
+    --map-grid-dot: light-dark(rgba(46, 27, 24, 0.12), rgba(255, 241, 236, 0.08));
+    --field-bg: light-dark(rgba(255, 253, 250, 0.92), rgba(18, 8, 13, 0.86));
+    --field-bg-focus: light-dark(#ffffff, rgba(18, 8, 13, 0.96));
+    --field-autofill: light-dark(#f3eee8, #150a0f);
+    --backdrop: light-dark(rgba(31, 15, 20, 0.42), rgba(5, 2, 4, 0.76));
+    --toast-bg: light-dark(rgba(255, 253, 250, 0.98), rgba(23, 11, 17, 0.97));
+    --code-bg: light-dark(rgba(46, 27, 24, 0.06), rgba(0, 0, 0, 0.28));
+    --card-bg-from: light-dark(rgba(255, 253, 250, 0.96), rgba(255, 255, 255, 0.06));
+    --card-bg-to: light-dark(rgba(255, 253, 250, 0.74), rgba(255, 255, 255, 0.02));
 
-    /* Gradien & glow: nama token lama dipertahankan agar kompatibel; nilainya emas/maroon. */
-    --glow-blue: light-dark(rgba(184, 164, 126, 0.12), rgba(217, 179, 108, 0.10));
-    --glow-teal: light-dark(rgba(139, 26, 46, 0.08), rgba(139, 26, 46, 0.18));
-    --glow-teal-strong: light-dark(rgba(139, 26, 46, 0.12), rgba(139, 26, 46, 0.24));
-    --glow-input: light-dark(rgba(139, 26, 46, 0.12), rgba(217, 179, 108, 0.10));
+    /* Gradien & glow: nama token lama dipertahankan agar kompatibel;
+       nilainya diredam agar tidak menjadi blob dekoratif. */
+    --glow-blue: light-dark(rgba(154, 110, 46, 0.07), rgba(217, 179, 108, 0.06));
+    --glow-teal: light-dark(rgba(122, 18, 38, 0.04), rgba(139, 26, 46, 0.14));
+    --glow-teal-strong: light-dark(rgba(122, 18, 38, 0.08), rgba(139, 26, 46, 0.20));
+    --glow-input: light-dark(rgba(122, 18, 38, 0.10), rgba(217, 179, 108, 0.10));
 
     /* Bayangan (warna saja; komposisi di komponen) */
-    --shadow-soft-color: light-dark(rgba(49, 20, 28, 0.16), rgba(0, 0, 0, 0.4));
-    --shadow-modal-color: light-dark(rgba(49, 20, 28, 0.22), rgba(0, 0, 0, 0.5));
-    --shadow-card-color: light-dark(rgba(49, 20, 28, 0.35), rgba(0, 0, 0, 0.95));
+    --shadow-soft-color: light-dark(rgba(49, 20, 28, 0.12), rgba(0, 0, 0, 0.45));
+    --shadow-modal-color: light-dark(rgba(49, 20, 28, 0.22), rgba(0, 0, 0, 0.55));
+    --shadow-card-color: light-dark(rgba(49, 20, 28, 0.28), rgba(0, 0, 0, 0.85));
 
     /* Tipografi & gerak.
        Tanpa font web: identitas dibangun dari font sistem yang tersedia offline.
@@ -104,10 +109,10 @@
       -apple-system, "Helvetica Neue", Arial, sans-serif;
     --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace,
       SFMono-Regular, monospace;
-    --radius-xl: 16px;
-    --radius-lg: 16px;
-    --radius-md: 12px;
-    --radius-sm: 10px;
+    --radius-xl: 18px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
     --radius-pill: 999px;
     --dur: 0.18s;
     --ease: cubic-bezier(0.16, 1, 0.3, 1);

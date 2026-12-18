@@ -36,8 +36,15 @@
   const pollerErrorState = document.getElementById("poller-error-state");
   const pollerErrorText = document.getElementById("poller-error-text");
   const pollerRetry = document.getElementById("poller-retry");
+  const railSegs = new Map(
+    Array.from(document.querySelectorAll("[data-rail-seg]")).map((el) => [el.dataset.railSeg, el])
+  );
+  const railCounts = new Map(
+    Array.from(document.querySelectorAll("[data-rail-count]")).map((el) => [el.dataset.railCount, el])
+  );
   let pollerLoading = false;
 
+  const RAIL_STATUSES = ["online", "degraded", "offline", "unknown", "maintenance"];
   const STATUS_WEIGHT = { offline: 0, unknown: 1, maintenance: 2, degraded: 3, online: 4 };
   const DASHBOARD_ROWS = 8;
   // Status yang diprioritaskan; diambil server-side agar perangkat offline
@@ -82,6 +89,30 @@
   }
 
   /**
+   * Rel status proporsional: panjang segmen mengikuti jumlah perangkat per
+   * status. Angka di legenda tetap menjadi sumber informasi yang terbaca.
+   */
+  function renderStatusRail(summary) {
+    const total = Number(summary.total) || 0;
+    RAIL_STATUSES.forEach((status) => {
+      const count = Math.max(0, Number(summary[status]) || 0);
+      const label = railCounts.get(status);
+      if (label) label.textContent = String(count);
+      const seg = railSegs.get(status);
+      if (seg) seg.style.flexGrow = total > 0 ? String(count) : "0";
+    });
+  }
+
+  function resetStatusRail() {
+    RAIL_STATUSES.forEach((status) => {
+      const label = railCounts.get(status);
+      if (label) label.textContent = "-";
+      const seg = railSegs.get(status);
+      if (seg) seg.style.flexGrow = "0";
+    });
+  }
+
+  /**
    * Kegagalan muat: tampilkan banner + tombol coba lagi, bersihkan nilai lama
    * agar tidak terlihat seperti data terbaru, dan isi panel dengan pesan galat.
    */
@@ -100,6 +131,7 @@
     statAvailability.textContent = "-";
     statAvailabilityMeta.textContent = "Data tidak tersedia";
     statMaintenance.textContent = "-";
+    resetStatusRail();
     if (statFiber) statFiber.hidden = true;
     if (statMikrotik) statMikrotik.hidden = true;
 
@@ -149,6 +181,7 @@
 
     statDevicesTotal.textContent = String(total);
     statDevicesMeta.textContent = `${summary.online || 0} tersambung · ${(summary.degraded || 0) + (summary.offline || 0)} perlu perhatian`;
+    renderStatusRail(summary);
     statProblemsTotal.textContent = String(problemCount);
     statProblemsMeta.textContent = problemCount === 0 ? "Tidak ada masalah terbuka" : `${highCount} prioritas tinggi`;
     statAvailability.textContent = summary.availability_24h == null ? "-" : formatPercent(summary.availability_24h);
