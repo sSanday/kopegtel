@@ -33,6 +33,7 @@ Nilai ekstrem (≤ −40 dBm / −inf) diperlakukan sebagai LOS di lapisan evalu
 
 import re
 import ssl
+import time
 
 from librouteros import connect
 from librouteros.exceptions import (
@@ -69,6 +70,27 @@ def _to_bool(value):
     return str(value).strip().lower() in ("true", "yes", "1")
 
 
+def _deadline_exceeded(deadline):
+    return deadline is not None and time.monotonic() >= deadline
+
+
+def _remaining_timeout(deadline, default):
+    if deadline is None:
+        return default
+    return max(0.1, min(default, deadline - time.monotonic()))
+
+
+def _budget_error(method="mikrotik-optical", detail=None):
+    return {
+        "method": method,
+        "ok": False,
+        "reason": "budget_exceeded",
+        "detail": detail or "Anggaran waktu poll habis.",
+        "ports": [],
+        "scanned": [],
+    }
+
+
 def _classify_trap(message):
     lowered = (message or "").lower()
     if any(word in lowered for word in ("login", "password", "user", "auth", "invalid")):
@@ -92,7 +114,7 @@ def _monitor_port(api, item_id):
     return {str(key): value for key, value in rows[0].items()}
 
 
-def check_optical_mikrotik(config, skip_ports=None):
+def check_optical_mikrotik(config, skip_ports=None, deadline=None):
     """Kembalikan {method, ok, reason, detail, ports: [...], scanned: [...]}.
 
     skip_ports: nama port yang TIDAK dimonitor siklus ini (deteksi non-optik yang
@@ -109,8 +131,10 @@ def check_optical_mikrotik(config, skip_ports=None):
     if not user:
         return {"method": "mikrotik-optical", "ok": False, "reason": "auth_failed",
                 "detail": "User RouterOS wajib diisi.", "ports": [], "scanned": []}
+    if _deadline_exceeded(deadline):
+        return _budget_error(detail="Anggaran waktu poll habis sebelum pemeriksaan optik API.")
 
-    kwargs = {"timeout": TIMEOUT_SECONDS, "port": port}
+    kwargs = {"timeout": _remaining_timeout(deadline, TIMEOUT_SECONDS), "port": port}
     if use_ssl:
         # M-11: verifikasi TLS wajib. Fingerprint per perangkat dipakai untuk
         # pinning sertifikat self-signed; tanpa itu, verifikasi CA standar.
@@ -156,9 +180,13 @@ def check_optical_mikrotik(config, skip_ports=None):
             return {"method": "mikrotik-optical", "ok": False, "reason": "error",
                     "detail": "RouterOS tidak mengembalikan data /interface/ethernet/print.",
                     "ports": [], "scanned": []}
+        if _deadline_exceeded(deadline):
+            return _budget_error(detail="Anggaran waktu poll habis saat memeriksa optik API.")
 
         ports = []
         for row in ethernet_rows:
+            if _deadline_exceeded(deadline):
+                return _budget_error(detail="Anggaran waktu poll habis saat memeriksa optik API.")
             name = str(row.get("name") or "").strip()
             if not name:
                 continue
@@ -363,25 +391,40 @@ def _group_sensors(sensors, physicals):
     return list(groups.values()), notes
 
 
-async def _fetch_optical_snmp(config):
+async def _fetch_optical_snmp(config, deadline=None):
     host = config["ip"]
     port = int(config.get("port") or 161)
 
     auth, error = _auth_data(config)
     if error is not None:
         return {**error, "method": "snmp-optical", "ports": []}
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", "Anggaran waktu poll habis sebelum pemeriksaan optik SNMP.")
 
     engine = hlapi.SnmpEngine()
     target = await hlapi.UdpTransportTarget.create(
-        (host, port), timeout=SNMP_TIMEOUT_SECONDS, retries=SNMP_RETRIES
+        (host, port),
+        timeout=_remaining_timeout(deadline, SNMP_TIMEOUT_SECONDS),
+        retries=SNMP_RETRIES,
     )
 
     # 1) Walk tabel sensor dulu — fisik & mtxrOptical hanya diperlukan bila ada kandidat DDM.
-    type_rows = await _walk(engine, auth, target, _OID_SENSOR_TYPE)
-    scale_rows = await _walk(engine, auth, target, _OID_SENSOR_SCALE)
-    precision_rows = await _walk(engine, auth, target, _OID_SENSOR_PRECISION)
-    value_rows = await _walk(engine, auth, target, _OID_SENSOR_VALUE)
-    status_rows = await _walk(engine, auth, target, _OID_SENSOR_STATUS)
+    budget_detail = "Anggaran waktu poll habis saat memeriksa optik SNMP."
+    type_rows = await _walk(engine, auth, target, _OID_SENSOR_TYPE, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", budget_detail)
+    scale_rows = await _walk(engine, auth, target, _OID_SENSOR_SCALE, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", budget_detail)
+    precision_rows = await _walk(engine, auth, target, _OID_SENSOR_PRECISION, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", budget_detail)
+    value_rows = await _walk(engine, auth, target, _OID_SENSOR_VALUE, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", budget_detail)
+    status_rows = await _walk(engine, auth, target, _OID_SENSOR_STATUS, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("snmp-optical", budget_detail)
 
     sensors = {}
     for oid_str, value in type_rows:
@@ -407,11 +450,21 @@ async def _fetch_optical_snmp(config):
     physicals = {}
     mtxr_rows = []
     if ddm_candidates:
-        descr_rows = await _walk(engine, auth, target, _OID_PHYSICAL_DESCR)
-        name_rows = await _walk(engine, auth, target, _OID_PHYSICAL_NAME)
-        serial_rows = await _walk(engine, auth, target, _OID_PHYSICAL_SERIAL)
-        model_rows = await _walk(engine, auth, target, _OID_PHYSICAL_MODEL)
-        mtxr_rows = await _walk(engine, auth, target, _OID_MTXR_OPTICAL)
+        descr_rows = await _walk(engine, auth, target, _OID_PHYSICAL_DESCR, deadline=deadline)
+        if _deadline_exceeded(deadline):
+            return _budget_error("snmp-optical", budget_detail)
+        name_rows = await _walk(engine, auth, target, _OID_PHYSICAL_NAME, deadline=deadline)
+        if _deadline_exceeded(deadline):
+            return _budget_error("snmp-optical", budget_detail)
+        serial_rows = await _walk(engine, auth, target, _OID_PHYSICAL_SERIAL, deadline=deadline)
+        if _deadline_exceeded(deadline):
+            return _budget_error("snmp-optical", budget_detail)
+        model_rows = await _walk(engine, auth, target, _OID_PHYSICAL_MODEL, deadline=deadline)
+        if _deadline_exceeded(deadline):
+            return _budget_error("snmp-optical", budget_detail)
+        mtxr_rows = await _walk(engine, auth, target, _OID_MTXR_OPTICAL, deadline=deadline)
+        if _deadline_exceeded(deadline):
+            return _budget_error("snmp-optical", budget_detail)
         for oid_str, value in descr_rows:
             physicals.setdefault(_index_of(oid_str), {})["descr"] = value
         for oid_str, value in name_rows:
@@ -440,10 +493,10 @@ async def _fetch_optical_snmp(config):
     }
 
 
-def check_optical_snmp(config):
+def check_optical_snmp(config, deadline=None):
     """Fallback SNMP optik. Hasil terstruktur, tidak pernah melempar."""
     try:
-        return asyncio.run(_fetch_optical_snmp(config))
+        return asyncio.run(_fetch_optical_snmp(config, deadline=deadline))
     except Exception as exc:
         return {"method": "snmp-optical", "ok": False, "reason": "error",
                 "detail": str(exc), "ports": []}

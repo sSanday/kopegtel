@@ -120,7 +120,13 @@ def _safe_print(api, path, proplist=None):
             return None
 
 
-def check_mikrotik(config, plan=None, stages=None):
+def _remaining_timeout(deadline):
+    if deadline is None:
+        return TIMEOUT_SECONDS
+    return max(0.1, min(TIMEOUT_SECONDS, deadline - time.monotonic()))
+
+
+def check_mikrotik(config, plan=None, stages=None, deadline=None):
     ip = config["ip"]
     port = int(config.get("port") or 8728)
     user = (config.get("user") or "").strip()
@@ -135,7 +141,15 @@ def check_mikrotik(config, plan=None, stages=None):
             "detail": "User RouterOS wajib diisi.",
         }
 
-    kwargs = {"timeout": TIMEOUT_SECONDS, "port": port}
+    if deadline is not None and time.monotonic() >= deadline:
+        return {
+            "method": "mikrotik",
+            "ok": False,
+            "reason": "budget_exceeded",
+            "detail": "Anggaran waktu poll habis sebelum pemeriksaan API MikroTik.",
+        }
+
+    kwargs = {"timeout": _remaining_timeout(deadline), "port": port}
 
     if use_ssl:
         # M-11: jangan matikan verifikasi TLS. Fingerprint per perangkat dipakai

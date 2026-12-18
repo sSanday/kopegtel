@@ -69,11 +69,24 @@ except ValueError as exc:
     raise SystemExit(f"ERROR konfigurasi: {exc}") from exc
 MIN_INTERVAL_SECONDS = 10
 DEFAULT_INTERVAL_SECONDS = 60
+# Batas waktu kerja kolektor per poll (rasio interval); sisa interval menjadi
+# cadangan untuk request yang sedang berjalan dan penulisan hasil ke database.
+POLL_BUDGET_RATIO = 0.8
 try:
     DEGRADED_LATENCY_MS = env_float("DEGRADED_LATENCY_MS", 250.0, minimum=0.0, maximum=60000.0)
 except ValueError as exc:
     raise SystemExit(f"ERROR konfigurasi: {exc}") from exc
 DEGRADED_CPU_PERCENT = 90
+
+
+def _poll_budget_deadline(device, started):
+    interval = max(MIN_INTERVAL_SECONDS, int(device.get("poll_interval") or DEFAULT_INTERVAL_SECONDS))
+    return started + interval * POLL_BUDGET_RATIO
+
+
+def _budget_exceeded(deadline):
+    return deadline is not None and time.monotonic() >= deadline
+
 
 _scheduler = None
 LAST_HEARTBEAT = None
@@ -520,9 +533,11 @@ def _apply_port_problems(device, port, ts, in_maintenance):
     )
 
 
-def _collect_optical(device, in_maintenance, stages=None):
+def _collect_optical(device, in_maintenance, stages=None, deadline=None):
     """Satu siklus pengumpulan optik: baca DDM semua port optik aktif & simpan."""
     stages = stages if stages is not None else {}
+    if _budget_exceeded(deadline):
+        return
     device_id = device["id"]
     skip = _optical_skip_ports(device_id)
     result = None
@@ -530,15 +545,19 @@ def _collect_optical(device, in_maintenance, stages=None):
         with _stage_timer(stages, "optical_api"):
             try:
                 result = optical_collector.check_optical_mikrotik(
-                    _decrypted_mikrotik_config(device), skip_ports=skip
+                    _decrypted_mikrotik_config(device), skip_ports=skip, deadline=deadline
                 )
             except Exception as exc:
                 result = {"method": "mikrotik-optical", "ok": False, "reason": "error",
                           "detail": str(exc), "ports": [], "scanned": []}
     if (result is None or not result.get("ok")) and device["snmp_enabled"]:
+        if _budget_exceeded(deadline):
+            return
         with _stage_timer(stages, "optical_snmp"):
             try:
-                result = optical_collector.check_optical_snmp(_decrypted_snmp_config(device))
+                result = optical_collector.check_optical_snmp(
+                    _decrypted_snmp_config(device), deadline=deadline
+                )
             except Exception as exc:
                 result = {"method": "snmp-optical", "ok": False, "reason": "error",
                           "detail": str(exc), "ports": [], "scanned": []}
@@ -1039,42 +1058,75 @@ def run_check(device_id, force_mikrotik=False):
 def _run_check_body(device, force_mikrotik):
     device_id = device["id"]
     timings = {}
+    deadline = _poll_budget_deadline(device, time.monotonic())
+    budget_limited = False
     with _stage_timer(timings, "ping"):
         ping_result = ping_collector.check_ping(device["ip"])
 
     snmp_result = None
     if device["snmp_enabled"]:
-        with _stage_timer(timings, "snmp"):
-            try:
-                snmp_result = snmp_collector.check_snmp(_decrypted_snmp_config(device))
-            except Exception as exc:  # hasil terstruktur, jangan jatuhkan job
-                snmp_result = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
+        if _budget_exceeded(deadline):
+            budget_limited = True
+        else:
+            with _stage_timer(timings, "snmp"):
+                try:
+                    snmp_result = snmp_collector.check_snmp(
+                        _decrypted_snmp_config(device), deadline=deadline
+                    )
+                except Exception as exc:  # hasil terstruktur, jangan jatuhkan job
+                    snmp_result = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
+            if _budget_exceeded(deadline) or (snmp_result or {}).get("reason") == "budget_exceeded":
+                budget_limited = True
 
     mikrotik_result = None
     mikrotik_plan = None
     if device["mikrotik_enabled"]:
-        try:
-            with _stage_timer(timings, "mikrotik_plan"):
-                mikrotik_plan = _mt_due_layers(device, force=force_mikrotik)
-            with _stage_timer(timings, "mikrotik"):
-                mikrotik_result = mikrotik_collector.check_mikrotik(
-                    _decrypted_mikrotik_config(device), plan=mikrotik_plan, stages=timings
-                )
-        except Exception as exc:
-            mikrotik_result = {"method": "mikrotik", "ok": False, "reason": "error", "detail": str(exc)}
+        if _budget_exceeded(deadline):
+            budget_limited = True
+        else:
+            try:
+                with _stage_timer(timings, "mikrotik_plan"):
+                    mikrotik_plan = _mt_due_layers(device, force=force_mikrotik)
+                if _budget_exceeded(deadline):
+                    budget_limited = True
+                    mikrotik_result = {
+                        "method": "mikrotik",
+                        "ok": False,
+                        "reason": "budget_exceeded",
+                        "detail": "Anggaran waktu poll habis sebelum pemeriksaan API MikroTik.",
+                    }
+                else:
+                    with _stage_timer(timings, "mikrotik"):
+                        mikrotik_result = mikrotik_collector.check_mikrotik(
+                            _decrypted_mikrotik_config(device),
+                            plan=mikrotik_plan,
+                            stages=timings,
+                            deadline=deadline,
+                        )
+                if (mikrotik_result or {}).get("reason") == "budget_exceeded":
+                    budget_limited = True
+            except Exception as exc:
+                mikrotik_result = {"method": "mikrotik", "ok": False, "reason": "error", "detail": str(exc)}
 
     # Fallback SNMP untuk metrik (hanya bila API MikroTik tidak aktif / gagal).
     metrics_source = mikrotik_result if (mikrotik_result and mikrotik_result.get("ok")) else None
     if metrics_source is None and device["snmp_enabled"]:
-        with _stage_timer(timings, "snmp_metrics"):
-            try:
-                fallback = snmp_collector.collect_snmp_metrics(_decrypted_snmp_config(device))
-            except Exception as exc:
-                fallback = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
-        if mikrotik_result is None:
-            mikrotik_result = fallback  # simpan alasan gagal untuk diagnostik
-        if fallback.get("ok"):
-            metrics_source = fallback
+        if _budget_exceeded(deadline):
+            budget_limited = True
+        else:
+            with _stage_timer(timings, "snmp_metrics"):
+                try:
+                    fallback = snmp_collector.collect_snmp_metrics(
+                        _decrypted_snmp_config(device), deadline=deadline
+                    )
+                except Exception as exc:
+                    fallback = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
+            if (fallback or {}).get("reason") == "budget_exceeded":
+                budget_limited = True
+            if mikrotik_result is None:
+                mikrotik_result = fallback  # simpan alasan gagal untuk diagnostik
+            if fallback.get("ok"):
+                metrics_source = fallback
 
     with _stage_timer(timings, "status"):
         in_maintenance = db.device_in_maintenance(device)
@@ -1140,9 +1192,19 @@ def _run_check_body(device, force_mikrotik):
     # Koleksi optik (DDM) — tidak mengubah status perangkat, hanya membaca & merekam.
     with _stage_timer(timings, "optical"):
         try:
-            _collect_optical(device, in_maintenance, timings)
+            if _budget_exceeded(deadline):
+                budget_limited = True
+            else:
+                _collect_optical(device, in_maintenance, timings, deadline=deadline)
+                if _budget_exceeded(deadline):
+                    budget_limited = True
         except Exception:
             log.exception("Pengumpulan optik untuk perangkat %s gagal (tidak menghentikan poller).", device_id)
+    if budget_limited:
+        log.warning(
+            "Anggaran waktu poll perangkat %s habis (rasio %.0f%% dari interval); tahap lanjutan dilewati. Tahap: %s",
+            device_id, POLL_BUDGET_RATIO * 100, _format_stage_timings(timings),
+        )
     return timings
 
 

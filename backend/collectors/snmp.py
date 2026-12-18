@@ -5,6 +5,7 @@ sebagai hasil terstruktur — tidak pernah melempar exception ke atas.
 """
 
 import asyncio
+import time
 
 import pysnmp.hlapi.asyncio as hlapi
 
@@ -29,6 +30,20 @@ _PRIV_PROTOCOLS = {
     "DES": hlapi.usmDESPrivProtocol,
     "AES": hlapi.usmAesCfb128Protocol,
 }
+
+
+def _deadline_exceeded(deadline):
+    return deadline is not None and time.monotonic() >= deadline
+
+
+def _remaining_timeout(deadline, default):
+    if deadline is None:
+        return default
+    return max(0.1, min(default, deadline - time.monotonic()))
+
+
+def _budget_error(detail):
+    return {"method": "snmp", "ok": False, "reason": "budget_exceeded", "detail": detail}
 
 
 def _auth_data(config):
@@ -69,17 +84,19 @@ def _auth_data(config):
     return hlapi.CommunityData(community, mpModel=1), None  # mpModel=1 → SNMPv2c
 
 
-async def _fetch(config):
+async def _fetch(config, deadline=None):
     host = config["ip"]
     port = int(config.get("port") or 161)
 
     auth, error = _auth_data(config)
     if error is not None:
         return error
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis sebelum pemeriksaan SNMP.")
 
     engine = hlapi.SnmpEngine()
     target = await hlapi.UdpTransportTarget.create(
-        (host, port), timeout=TIMEOUT_SECONDS, retries=RETRIES
+        (host, port), timeout=_remaining_timeout(deadline, TIMEOUT_SECONDS), retries=RETRIES
     )
     iterator = hlapi.get_cmd(
         engine,
@@ -94,6 +111,8 @@ async def _fetch(config):
 
     if error_indication is not None:
         text = str(error_indication)
+        if _deadline_exceeded(deadline):
+            return _budget_error(text)
         lowered = text.lower()
         if "timed out" in lowered or "no snmp response" in lowered:
             reason = "snmp_no_response"
@@ -136,9 +155,9 @@ async def _fetch(config):
     }
 
 
-def check_snmp(config):
+def check_snmp(config, deadline=None):
     try:
-        return asyncio.run(_fetch(config))
+        return asyncio.run(_fetch(config, deadline=deadline))
     except Exception as exc:  # jaring pengaman: hasil terstruktur, bukan 500
         return {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
 
@@ -158,9 +177,11 @@ _OID_IF_OPER_STATUS = "1.3.6.1.2.1.2.2.1.8"      # ifTable ifOperStatus (1 = up)
 _OID_IF_ADMIN_STATUS = "1.3.6.1.2.1.2.2.1.7"     # ifTable ifAdminStatus (2 = down/disabled)
 
 
-async def _walk(engine, auth, target, oid):
+async def _walk(engine, auth, target, oid, deadline=None):
     """Walk satu OID; mengembalikan list (oid_str, value_str). Kegagalan → list kosong."""
     rows = []
+    if _deadline_exceeded(deadline):
+        return rows
     try:
         async for error_indication, error_status, _idx, var_binds in hlapi.walk_cmd(
             engine,
@@ -170,6 +191,8 @@ async def _walk(engine, auth, target, oid):
             hlapi.ObjectType(hlapi.ObjectIdentity(oid)),
             lexicographicMode=False,
         ):
+            if _deadline_exceeded(deadline):
+                break
             if error_indication is not None or int(error_status) != 0:
                 break
             for name, value in var_binds:
@@ -179,26 +202,42 @@ async def _walk(engine, auth, target, oid):
     return rows
 
 
-async def _fetch_metrics(config):
+async def _fetch_metrics(config, deadline=None):
     host = config["ip"]
     port = int(config.get("port") or 161)
 
     auth, error = _auth_data(config)
     if error is not None:
         return error
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis sebelum mengambil metrik SNMP.")
 
     engine = hlapi.SnmpEngine()
     target = await hlapi.UdpTransportTarget.create(
-        (host, port), timeout=TIMEOUT_SECONDS, retries=RETRIES
+        (host, port), timeout=_remaining_timeout(deadline, TIMEOUT_SECONDS), retries=RETRIES
     )
 
-    storage_rows = await _walk(engine, auth, target, _OID_HR_STORAGE_TABLE)
-    cpu_rows = await _walk(engine, auth, target, _OID_HR_PROCESSOR_LOAD)
-    if_name_rows = await _walk(engine, auth, target, _OID_IF_NAME)
-    if_in_rows = await _walk(engine, auth, target, _OID_IF_HC_IN_OCTETS)
-    if_out_rows = await _walk(engine, auth, target, _OID_IF_HC_OUT_OCTETS)
-    if_oper_rows = await _walk(engine, auth, target, _OID_IF_OPER_STATUS)
-    if_admin_rows = await _walk(engine, auth, target, _OID_IF_ADMIN_STATUS)
+    storage_rows = await _walk(engine, auth, target, _OID_HR_STORAGE_TABLE, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    cpu_rows = await _walk(engine, auth, target, _OID_HR_PROCESSOR_LOAD, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    if_name_rows = await _walk(engine, auth, target, _OID_IF_NAME, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    if_in_rows = await _walk(engine, auth, target, _OID_IF_HC_IN_OCTETS, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    if_out_rows = await _walk(engine, auth, target, _OID_IF_HC_OUT_OCTETS, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    if_oper_rows = await _walk(engine, auth, target, _OID_IF_OPER_STATUS, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
+    if_admin_rows = await _walk(engine, auth, target, _OID_IF_ADMIN_STATUS, deadline=deadline)
+    if _deadline_exceeded(deadline):
+        return _budget_error("Anggaran waktu poll habis saat mengambil metrik SNMP.")
 
     # --- hrProcessorLoad: rata-rata semua core ---
     cpu_loads = []
@@ -303,9 +342,9 @@ async def _fetch_metrics(config):
     }
 
 
-def collect_snmp_metrics(config):
+def collect_snmp_metrics(config, deadline=None):
     """Fallback: ambil metrik lewat SNMP (satu putaran walk). Hasil terstruktur."""
     try:
-        return asyncio.run(_fetch_metrics(config))
+        return asyncio.run(_fetch_metrics(config, deadline=deadline))
     except Exception as exc:
         return {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
