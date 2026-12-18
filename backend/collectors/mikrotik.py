@@ -15,6 +15,7 @@ Semua perintah bersifat READ-ONLY (print); tidak ada perintah konfigurasi.
 
 import re
 import ssl
+import time
 
 from librouteros import connect
 from librouteros.exceptions import (
@@ -119,7 +120,7 @@ def _safe_print(api, path, proplist=None):
             return None
 
 
-def check_mikrotik(config, plan=None):
+def check_mikrotik(config, plan=None, stages=None):
     ip = config["ip"]
     port = int(config.get("port") or 8728)
     user = (config.get("user") or "").strip()
@@ -149,6 +150,7 @@ def check_mikrotik(config, plan=None):
             # jangan biarkan ValueError bocor keluar collector.
             return {"method": "mikrotik", "ok": False, "reason": "tls_error", "detail": str(exc)}
 
+    _connect_started = time.monotonic() if stages is not None else None
     try:
         api = connect(ip, username=user, password=password, **kwargs)
     except (TrapError, MultiTrapError) as exc:
@@ -182,6 +184,10 @@ def check_mikrotik(config, plan=None):
     except Exception as exc:  # jaring pengaman
         return {"method": "mikrotik", "ok": False, "reason": "error", "detail": str(exc)}
 
+    if stages is not None:
+        stages["mikrotik_connect"] = round(time.monotonic() - _connect_started, 3)
+
+    _basic_started = time.monotonic() if stages is not None else None
     try:
         identity_rows = _safe_print(api, "/system/identity/print")
         resource_rows = _safe_print(api, "/system/resource/print")
@@ -262,8 +268,12 @@ def check_mikrotik(config, plan=None):
             "interfaces_truncated": len(interfaces) > MAX_INTERFACE_ROWS,
         }
 
+        if stages is not None:
+            stages["mikrotik_basic"] = round(time.monotonic() - _basic_started, 3)
+
         plan = plan or {}
         module_result = None
+        _modules_started = time.monotonic() if stages is not None else None
         try:
             module_result = mikrotik_modules.collect(
                 api,
@@ -288,6 +298,9 @@ def check_mikrotik(config, plan=None):
                 "truncated": {},
                 "probe_errors": [],
             }
+        finally:
+            if stages is not None:
+                stages["mikrotik_modules"] = round(time.monotonic() - _modules_started, 3)
 
         base.update(
             {

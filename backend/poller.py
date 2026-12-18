@@ -21,6 +21,7 @@ import logging
 import math
 import sqlite3
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 from apscheduler.executors.pool import ThreadPoolExecutor
@@ -43,6 +44,22 @@ from core.env import env_float, env_int
 from ingest import rules as ingest_rules
 
 log = logging.getLogger("nms.poller")
+
+
+@contextmanager
+def _stage_timer(stages, name):
+    """Ukur durasi satu tahap poll tanpa mengubah hasil atau urutan kerja."""
+    started = time.monotonic()
+    try:
+        yield
+    finally:
+        stages[name] = round(time.monotonic() - started, 3)
+
+
+def _format_stage_timings(stages):
+    if not stages:
+        return "-"
+    return " ".join(f"{name}={seconds:.3f}s" for name, seconds in stages.items())
 
 try:
     MAX_WORKERS = env_int("POLL_MAX_WORKERS", 8, minimum=1, maximum=64)
@@ -503,44 +520,48 @@ def _apply_port_problems(device, port, ts, in_maintenance):
     )
 
 
-def _collect_optical(device, in_maintenance):
+def _collect_optical(device, in_maintenance, stages=None):
     """Satu siklus pengumpulan optik: baca DDM semua port optik aktif & simpan."""
+    stages = stages if stages is not None else {}
     device_id = device["id"]
     skip = _optical_skip_ports(device_id)
     result = None
     if device["mikrotik_enabled"]:
-        try:
-            result = optical_collector.check_optical_mikrotik(
-                _decrypted_mikrotik_config(device), skip_ports=skip
-            )
-        except Exception as exc:
-            result = {"method": "mikrotik-optical", "ok": False, "reason": "error",
-                      "detail": str(exc), "ports": [], "scanned": []}
+        with _stage_timer(stages, "optical_api"):
+            try:
+                result = optical_collector.check_optical_mikrotik(
+                    _decrypted_mikrotik_config(device), skip_ports=skip
+                )
+            except Exception as exc:
+                result = {"method": "mikrotik-optical", "ok": False, "reason": "error",
+                          "detail": str(exc), "ports": [], "scanned": []}
     if (result is None or not result.get("ok")) and device["snmp_enabled"]:
-        try:
-            result = optical_collector.check_optical_snmp(_decrypted_snmp_config(device))
-        except Exception as exc:
-            result = {"method": "snmp-optical", "ok": False, "reason": "error",
-                      "detail": str(exc), "ports": [], "scanned": []}
+        with _stage_timer(stages, "optical_snmp"):
+            try:
+                result = optical_collector.check_optical_snmp(_decrypted_snmp_config(device))
+            except Exception as exc:
+                result = {"method": "snmp-optical", "ok": False, "reason": "error",
+                          "detail": str(exc), "ports": [], "scanned": []}
     if not result:
         return
 
-    ts = db._now()
-    ports = result.get("ports") or []
-    scanned = set(result.get("scanned") or [p["if_name"] for p in ports])
-    optical_names = {p["if_name"] for p in ports}
+    with _stage_timer(stages, "optical_save"):
+        ts = db._now()
+        ports = result.get("ports") or []
+        scanned = set(result.get("scanned") or [p["if_name"] for p in ports])
+        optical_names = {p["if_name"] for p in ports}
 
-    if ports:
-        db.record_optical_readings(device_id, ts, ports)
-    # Tandai state: port optik → True; port yang dicek tapi bukan optik → False
-    # (port yang di-skip tidak disentuh; deteksi ulang berjalan tiap 1 jam).
-    for name in scanned - optical_names:
-        state = db.get_optical_port_state(device_id, name)
-        keep_optical = bool(state and state.get("is_optical"))  # sekali optik, tetap dimonitor
-        db.upsert_optical_port_state(device_id, name, is_optical=keep_optical,
-                                     ddm_supported=False, ts=ts)
-    for port in ports:
-        _apply_port_problems(device, port, ts, in_maintenance)
+        if ports:
+            db.record_optical_readings(device_id, ts, ports)
+        # Tandai state: port optik → True; port yang dicek tapi bukan optik → False
+        # (port yang di-skip tidak disentuh; deteksi ulang berjalan tiap 1 jam).
+        for name in scanned - optical_names:
+            state = db.get_optical_port_state(device_id, name)
+            keep_optical = bool(state and state.get("is_optical"))  # sekali optik, tetap dimonitor
+            db.upsert_optical_port_state(device_id, name, is_optical=keep_optical,
+                                         ddm_supported=False, ts=ts)
+        for port in ports:
+            _apply_port_problems(device, port, ts, in_maintenance)
 
 
 def _issue_device_id(link, issue):
@@ -991,18 +1012,22 @@ def run_check(device_id, force_mikrotik=False):
             log.warning("Device %s tidak ditemukan; job poller dilepas.", device_id)
             unschedule_device(device_id)
             return
-        _run_check_body(device, force_mikrotik)
+        _timings = _run_check_body(device, force_mikrotik)
         _duration = time.monotonic() - _started
         _note_poll_metrics(_duration, error=False)
         _record_poll_duration(device_id, _duration)
         _interval = max(MIN_INTERVAL_SECONDS, int(device.get("poll_interval") or DEFAULT_INTERVAL_SECONDS))
+        _breakdown = _format_stage_timings(_timings)
         if _duration >= _interval:
             log.warning(
-                "Poll perangkat %s selesai dalam %.3f detik (melewati interval %s detik).",
-                device_id, _duration, _interval,
+                "Poll perangkat %s selesai dalam %.3f detik (melewati interval %s detik). Tahap: %s",
+                device_id, _duration, _interval, _breakdown,
             )
         else:
-            log.debug("Poll perangkat %s selesai dalam %.3f detik.", device_id, _duration)
+            log.debug(
+                "Poll perangkat %s selesai dalam %.3f detik. Tahap: %s",
+                device_id, _duration, _breakdown,
+            )
     except Exception:
         _duration = time.monotonic() - _started
         _note_poll_metrics(_duration, error=True)
@@ -1013,98 +1038,112 @@ def run_check(device_id, force_mikrotik=False):
 
 def _run_check_body(device, force_mikrotik):
     device_id = device["id"]
-    ping_result = ping_collector.check_ping(device["ip"])
+    timings = {}
+    with _stage_timer(timings, "ping"):
+        ping_result = ping_collector.check_ping(device["ip"])
 
     snmp_result = None
     if device["snmp_enabled"]:
-        try:
-            snmp_result = snmp_collector.check_snmp(_decrypted_snmp_config(device))
-        except Exception as exc:  # hasil terstruktur, jangan jatuhkan job
-            snmp_result = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
+        with _stage_timer(timings, "snmp"):
+            try:
+                snmp_result = snmp_collector.check_snmp(_decrypted_snmp_config(device))
+            except Exception as exc:  # hasil terstruktur, jangan jatuhkan job
+                snmp_result = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
 
     mikrotik_result = None
     mikrotik_plan = None
     if device["mikrotik_enabled"]:
         try:
-            mikrotik_plan = _mt_due_layers(device, force=force_mikrotik)
-            mikrotik_result = mikrotik_collector.check_mikrotik(
-                _decrypted_mikrotik_config(device), plan=mikrotik_plan
-            )
+            with _stage_timer(timings, "mikrotik_plan"):
+                mikrotik_plan = _mt_due_layers(device, force=force_mikrotik)
+            with _stage_timer(timings, "mikrotik"):
+                mikrotik_result = mikrotik_collector.check_mikrotik(
+                    _decrypted_mikrotik_config(device), plan=mikrotik_plan, stages=timings
+                )
         except Exception as exc:
             mikrotik_result = {"method": "mikrotik", "ok": False, "reason": "error", "detail": str(exc)}
 
     # Fallback SNMP untuk metrik (hanya bila API MikroTik tidak aktif / gagal).
     metrics_source = mikrotik_result if (mikrotik_result and mikrotik_result.get("ok")) else None
     if metrics_source is None and device["snmp_enabled"]:
-        try:
-            fallback = snmp_collector.collect_snmp_metrics(_decrypted_snmp_config(device))
-        except Exception as exc:
-            fallback = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
+        with _stage_timer(timings, "snmp_metrics"):
+            try:
+                fallback = snmp_collector.collect_snmp_metrics(_decrypted_snmp_config(device))
+            except Exception as exc:
+                fallback = {"method": "snmp", "ok": False, "reason": "error", "detail": str(exc)}
         if mikrotik_result is None:
             mikrotik_result = fallback  # simpan alasan gagal untuk diagnostik
         if fallback.get("ok"):
             metrics_source = fallback
 
-    in_maintenance = db.device_in_maintenance(device)
-    if in_maintenance:
-        status = "maintenance"
-    else:
-        status = _compute_status(ping_result, mikrotik_result)
-    previous = device["status"]
-    latency = ping_result.get("latency_ms")
+    with _stage_timer(timings, "status"):
+        in_maintenance = db.device_in_maintenance(device)
+        if in_maintenance:
+            status = "maintenance"
+        else:
+            status = _compute_status(ping_result, mikrotik_result)
+        previous = device["status"]
+        latency = ping_result.get("latency_ms")
 
     try:
-        db.record_check(
-            device_id,
-            status,
-            latency,
-            {"ping": ping_result, "snmp": snmp_result, "mikrotik": mikrotik_result},
-            maintenance=in_maintenance,
-        )
+        with _stage_timer(timings, "record_check"):
+            db.record_check(
+                device_id,
+                status,
+                latency,
+                {"ping": ping_result, "snmp": snmp_result, "mikrotik": mikrotik_result},
+                maintenance=in_maintenance,
+            )
     except sqlite3.IntegrityError:
         # Perangkat dihapus saat pemeriksaan berlangsung - bersihkan jobnya.
         unschedule_device(device_id)
-        return
+        return timings
 
-    _record_metrics(device, metrics_source, mikrotik_result, ping_result, in_maintenance=in_maintenance)
+    with _stage_timer(timings, "record_metrics"):
+        _record_metrics(device, metrics_source, mikrotik_result, ping_result, in_maintenance=in_maintenance)
 
     if device["mikrotik_enabled"] and mikrotik_plan is not None:
-        if mikrotik_result and mikrotik_result.get("ok") and mikrotik_result.get("module_ok"):
-            try:
-                _mt_apply_result(device, mikrotik_result, mikrotik_plan, in_maintenance)
-            except Exception:
-                log.exception("Penyimpanan modul MikroTik %s gagal (tidak menghentikan poller).", device_id)
-        elif mikrotik_result and not mikrotik_result.get("ok"):
-            try:
-                _mt_apply_failure(device, mikrotik_plan, mikrotik_result.get("reason") or "error")
-            except Exception:
-                log.exception("Penandaan data MikroTik basi untuk %s gagal.", device_id)
+        with _stage_timer(timings, "mt_apply"):
+            if mikrotik_result and mikrotik_result.get("ok") and mikrotik_result.get("module_ok"):
+                try:
+                    _mt_apply_result(device, mikrotik_result, mikrotik_plan, in_maintenance)
+                except Exception:
+                    log.exception("Penyimpanan modul MikroTik %s gagal (tidak menghentikan poller).", device_id)
+            elif mikrotik_result and not mikrotik_result.get("ok"):
+                try:
+                    _mt_apply_failure(device, mikrotik_plan, mikrotik_result.get("reason") or "error")
+                except Exception:
+                    log.exception("Penandaan data MikroTik basi untuk %s gagal.", device_id)
 
     # Sinkronisasi masalah berdasarkan status (ditekan selama pemeliharaan).
     if not in_maintenance:
-        if status == "offline":
-            _problem_this(device, "device_down", "high", f"{device['name']}: tidak merespons ping")
-            db.resolve_problem(device_id, "high_latency")
-        elif status == "degraded":
-            detail = f"latensi {latency:.0f} ms" if latency is not None else "CPU tinggi"
-            _problem_this(device, "high_latency", "average", f"{device['name']}: {detail}")
-            db.resolve_problem(device_id, "device_down")
-        else:  # online / unknown
-            db.resolve_problem(device_id, "device_down")
-            db.resolve_problem(device_id, "high_latency")
+        with _stage_timer(timings, "problems"):
+            if status == "offline":
+                _problem_this(device, "device_down", "high", f"{device['name']}: tidak merespons ping")
+                db.resolve_problem(device_id, "high_latency")
+            elif status == "degraded":
+                detail = f"latensi {latency:.0f} ms" if latency is not None else "CPU tinggi"
+                _problem_this(device, "high_latency", "average", f"{device['name']}: {detail}")
+                db.resolve_problem(device_id, "device_down")
+            else:  # online / unknown
+                db.resolve_problem(device_id, "device_down")
+                db.resolve_problem(device_id, "high_latency")
 
     if previous != status:
-        try:
-            message = f"{device['name']}: status berubah {previous} → {status}"
-            db.add_event(device_id, previous, status, message)
-        except sqlite3.IntegrityError:
-            unschedule_device(device_id)
+        with _stage_timer(timings, "status_event"):
+            try:
+                message = f"{device['name']}: status berubah {previous} → {status}"
+                db.add_event(device_id, previous, status, message)
+            except sqlite3.IntegrityError:
+                unschedule_device(device_id)
 
     # Koleksi optik (DDM) — tidak mengubah status perangkat, hanya membaca & merekam.
-    try:
-        _collect_optical(device, in_maintenance)
-    except Exception:
-        log.exception("Pengumpulan optik untuk perangkat %s gagal (tidak menghentikan poller).", device_id)
+    with _stage_timer(timings, "optical"):
+        try:
+            _collect_optical(device, in_maintenance, timings)
+        except Exception:
+            log.exception("Pengumpulan optik untuk perangkat %s gagal (tidak menghentikan poller).", device_id)
+    return timings
 
 
 def _job_id(device_id):

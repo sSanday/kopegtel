@@ -40,6 +40,21 @@ def test_success_v7():
     assert interfaces["ether2"]["disabled"] is True
 
 
+def test_check_mikrotik_reports_optional_stage_timings():
+    server = FakeRouterOS()
+    port = server.start()
+    stages = {}
+    try:
+        result = mikrotik.check_mikrotik(_config(port), stages=stages)
+    finally:
+        server.stop()
+
+    assert result["ok"] is True
+    assert stages["mikrotik_connect"] >= 0
+    assert stages["mikrotik_basic"] >= 0
+    assert stages["mikrotik_modules"] >= 0
+
+
 def test_success_health_v6():
     server = FakeRouterOS(health_v6=True)
     port = server.start()
