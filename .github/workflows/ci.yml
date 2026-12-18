@@ -34,7 +34,42 @@ jobs:
       - name: Jalankan seluruh pytest (database dan log sementara)
         env:
           PYTHONDONTWRITEBYTECODE: "1"
-        run: python -m pytest tests/ -q -p no:cacheprovider
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest tests/ -q --tb=short -p no:cacheprovider 2>&1 | tee pytest.log
+      - name: Terbitkan anotasi kegagalan pytest
+        if: failure()
+        shell: bash
+        run: |
+          if [ ! -f pytest.log ]; then
+            echo "::error title=Log pytest::pytest.log tidak ditemukan"
+            exit 0
+          fi
+          {
+            echo "### Kegagalan pytest"
+            echo '```text'
+            tail -n 80 pytest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          from pathlib import Path
+          log = Path("pytest.log")
+          lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+          failures = [line for line in lines if line.startswith(("FAILED ", "ERROR "))]
+          if not failures:
+              failures = [line for line in lines[-30:] if line.strip()]
+          for line in failures[:50]:
+              print("::error title=Gagal pytest::" + line.replace("%", "%25"))
+          PY
+      - name: Unggah log pytest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-log-${{ github.run_attempt }}
+          path: pytest.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Jalankan uji Node
         run: node --test tests/js/fiber_projection.test.js
       - name: Periksa whitespace diff
