@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"   # Senin 09.00 WIB untuk audit dependensi
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-test.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Pasang dependensi runtime dan uji
+        run: python -m pip install -r requirements.lock -r requirements-test.txt
+      - name: Periksa konsistensi dependensi
+        run: python -m pip check
+      - name: Jalankan seluruh pytest (database dan log sementara)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m pytest tests/ -q -p no:cacheprovider
+      - name: Jalankan uji Node
+        run: node --test tests/js/fiber_projection.test.js
+      - name: Periksa whitespace diff
+        run: git diff --check
+
+  windows-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-test.txt
+      - name: Pasang dependensi runtime dan uji
+        run: python -m pip install -r requirements.lock -r requirements-test.txt
+      - name: Smoke test pytest di Windows
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m pytest tests/test_healthz.py tests/test_requirements.py tests/test_log_isolation.py -q -p no:cacheprovider
+      - name: Validasi sintaks PowerShell supervisor
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'tools/nms-autostart.ps1').Path,
+            [ref]$tokens,
+            [ref]$errors
+          )
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+
+  audit:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-test.txt
+      - name: Pasang alat audit
+        run: python -m pip install -r requirements-test.txt
+      - name: Audit kerentanan dependensi runtime
+        run: pip-audit -r requirements.lock
