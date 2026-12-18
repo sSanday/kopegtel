@@ -91,6 +91,12 @@ Jangan menjalankan `pytest` atau `loadtest` saat produksi memakai database
 yang sama — keduanya memakai database sementara, tetapi beban CPU/IO tetap
 berpengaruh. Skrip pengembangan lain ada di `tools/dev/`.
 
+Database dan log pengujian memakai folder sementara (tidak menulis ke
+`backend/nms.db` maupun `logs/nms.log`). CI berjalan di GitHub Actions melalui
+`.github/workflows/ci.yml` dengan runner hosted: seluruh pytest dan uji Node di
+Ubuntu, smoke test dan validasi sintaks PowerShell di Windows, serta `pip-audit`
+terjadwal — tanpa Docker dan tanpa membebani host pilot saat push/PR.
+
 ## Laporan pilot
 
 Laporan dampak pilot NMS Kopegtel ada di [docs/LAPORAN-DAMPAK.md](docs/LAPORAN-DAMPAK.md).
