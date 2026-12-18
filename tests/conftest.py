@@ -1,4 +1,4 @@
-"""Fixture pytest: database sementara per sesi, env uji (bukan .env asli)."""
+"""Fixture pytest: database dan log sementara per sesi, env uji (bukan .env asli)."""
 
 import os
 import shutil
@@ -18,6 +18,12 @@ os.environ["ADMIN_PASSWORD"] = "admin-test-password"
 os.environ["ALLOWED_NETWORKS"] = ""
 
 sys.path.insert(0, os.path.join(BASE_DIR, "backend"))
+
+import config  # noqa: E402
+
+# Isolasi log pengujian: setup_logging() menulis ke LOGS_DIR; arahkan ke
+# direktori sementara agar suite tidak pernah menyentuh logs/nms.log repo.
+config.LOGS_DIR = os.path.join(_test_dir, "logs")
 
 import app as app_module  # noqa: E402
 import db  # noqa: E402
