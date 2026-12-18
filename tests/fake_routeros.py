@@ -253,11 +253,13 @@ class FakeRouterOS:
         self.counts = dict(counts or {})
         self._sock = None
         self._thread = None
+        self._stop_event = threading.Event()
         self.port = None
         self.connections = 0
         self.commands = []
 
     def start(self):
+        self._stop_event.clear()
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._sock.bind(("127.0.0.1", 0))
@@ -267,11 +269,25 @@ class FakeRouterOS:
         self._thread.start()
         return self.port
 
-    def _serve(self):
-        while True:
+    def _accept_conn(self):
+        while not self._stop_event.is_set():
             try:
                 conn, _ = self._sock.accept()
-            except OSError:
+            except (OSError, AttributeError):
+                return None
+            if self._stop_event.is_set():
+                try:
+                    conn.close()
+                except OSError:
+                    pass
+                return None
+            return conn
+        return None
+
+    def _serve(self):
+        while True:
+            conn = self._accept_conn()
+            if conn is None:
                 return
             self.connections += 1
             threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
@@ -370,9 +386,22 @@ class FakeRouterOS:
                 pass
 
     def stop(self):
-        if self._sock is not None:
+        self._stop_event.set()
+        sock = self._sock
+        if sock is not None:
+            # Di POSIX, close() dari thread lain tidak memutus accept() yang
+            # sedang menunggu. Koneksi dummy membangunkan accept(); loop
+            # berhenti karena _stop_event sudah diset.
             try:
-                self._sock.close()
+                with socket.create_connection(("127.0.0.1", self.port), timeout=0.5):
+                    pass
             except OSError:
                 pass
-        self._sock = None
+            if self._thread is not None:
+                self._thread.join(timeout=2.0)
+            try:
+                sock.close()
+            except OSError:
+                pass
+            self._sock = None
+            self._thread = None

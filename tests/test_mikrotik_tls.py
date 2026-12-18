@@ -101,9 +101,8 @@ class TlsFakeRouterOS(FakeRouterOS):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(self._certfile, self._keyfile)
         while True:
-            try:
-                conn, _ = self._sock.accept()
-            except (OSError, AttributeError):
+            conn = self._accept_conn()
+            if conn is None:
                 return
             self.connections += 1
             try:
