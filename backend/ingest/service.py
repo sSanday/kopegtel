@@ -548,8 +548,8 @@ class IngestManager:
     # -----------------------------------------------------
     def _check_flood(self, device, source_ip):
         now = time.monotonic()
-        last = self._last_flood.get(device["id"], 0)
-        if now - last < FLOOD_COOLDOWN_SECONDS:
+        last = self._last_flood.get(device["id"])
+        if last is not None and now - last < FLOOD_COOLDOWN_SECONDS:
             return
         self._last_flood[device["id"]] = now
         try:

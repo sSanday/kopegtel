@@ -152,7 +152,12 @@ def test_registered_source_accepted_and_batched(fresh_db):
     assert counts["syslog_events"] == 1
 
 
-def test_rate_limited_source_dropped(fresh_db):
+def test_rate_limited_source_dropped(fresh_db, monkeypatch):
+    from ingest import service as ingest_service
+
+    # Host yang baru boot memiliki monotonic() < FLOOD_COOLDOWN_SECONDS;
+    # jangan sampai problem banjir pertama ikut tertekan.
+    monkeypatch.setattr(ingest_service.time, "monotonic", lambda: 12.0)
     _mk_device(fresh_db, "router-flood", "192.0.2.11")
     manager = IngestManager()
     manager._rate = RateLimiter(limit=1, window_seconds=1)
