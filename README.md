@@ -103,6 +103,37 @@ Laporan dampak pilot NMS Kopegtel ada di [docs/LAPORAN-DAMPAK.md](docs/LAPORAN-D
 Daftar artefak, batas bukti yang masih terbuka, dan langkah serah terima untuk
 Tim IT dirangkum di [laporan/README.md](laporan/README.md).
 
+## Pemantauan ringan
+
+Alat read-only tanpa dependensi tambahan untuk ringkasan berkala WARNING/ERROR
+`logs/nms.log` dan pemeriksaan `/healthz` (rekomendasi R10 pada
+[laporan/audit-infrastruktur-ringan-20261218.md](laporan/audit-infrastruktur-ringan-20261218.md)):
+
+```powershell
+# ringkasan 60 menit terakhir (status + healthz)
+.\.venv\Scripts\python.exe tools\monitor_ringan.py
+
+# JSON untuk otomasi, atau jendela lebih pendek
+.\.venv\Scripts\python.exe tools\monitor_ringan.py --window-minutes 15 --json
+
+# perlakukan WARNING sebagai gagal (exit code 1)
+.\.venv\Scripts\python.exe tools\monitor_ringan.py --fail-on-warning
+```
+
+- Skrip hanya membaca ekor log (default 1 MiB), memanggil `GET /healthz`
+  loopback, dan tidak membaca `.env`/database atau mengubah layanan. Sesuaikan
+  interpreter dengan venv yang dipakai host.
+- Exit code: `0` sehat (WARNING ditampilkan sebagai `PERHATIAN`), `1` gagal
+  (healthz gagal, log tidak terbaca, ada ERROR/CRITICAL, atau WARNING dengan
+  `--fail-on-warning`), `2` argumen/IO error. `--out FILE` menyimpan laporan.
+- Contoh jadwal tiap 15 menit (pemasangan scheduler adalah perubahan host;
+  minta persetujuan pemilik layanan lebih dulu):
+  - Windows (Task Scheduler, per pengguna):
+    `schtasks /Create /TN "NMS Kopegtel Monitor Ringan" /SC MINUTE /MO 15 /TR "\"<path-repo>\.venv\Scripts\python.exe\" \"<path-repo>\tools\monitor_ringan.py\" --window-minutes 15"`
+  - Linux (cron): `*/15 * * * * cd <path-repo> && .venv/bin/python tools/monitor_ringan.py --window-minutes 15`
+- Metrik Prometheus (`/metrics`) membutuhkan token Bearer sehingga tidak
+  disertakan; pemeriksaan `/healthz` sudah mencakup DB dan heartbeat poller.
+
 ## Variabel .env
 
 | Variabel | Wajib | Keterangan |
